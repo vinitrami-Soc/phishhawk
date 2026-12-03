@@ -87,7 +87,7 @@ const TITLES: Record<Route['name'], string> = {
   mailboxes: 'Mailboxes',
   login: 'Sign in',
   privacy: 'Privacy and terms',
-  help: 'Help',
+  help: 'How to check an email for phishing (.eml)',
   about: 'Phishing email triage',
   setup: 'Set up PhishHawk',
   signup: 'Create an account',

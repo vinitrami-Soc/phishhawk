@@ -90,7 +90,9 @@ pages, with no switch. Design:
 To bring in a change made in Google AI Studio, export the project as a ZIP and
 replace `frontend/` with it, keeping `public/brand/report-*.webp`, then run the
 commands above. The files listed in `src/__tests__/locked-files.json`, the tests
-among them, must come back unchanged; `npm test` fails otherwise.
+among them, must come back unchanged; `npm test` fails otherwise. A locked file
+changed here, such as the Help page's title (`TITLES.help` in `src/app/routes.ts`),
+must be changed the same way in the AI Studio project, or the next export undoes it.
 
 ## The rules
 

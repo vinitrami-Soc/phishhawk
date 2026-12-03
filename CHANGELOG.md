@@ -7,6 +7,14 @@ the JSON and STIX output are the public interface.
 
 ## [Unreleased]
 
+### Changed
+
+- The Help page's title, in the browser tab and for search engines, is
+  "How to check an email for phishing (.eml) · PhishHawk" instead of
+  "Help · PhishHawk": the page answers that search, and the title now says
+  so. The server's title for the page changes with it, so the two stay
+  equal. The page's heading and text are unchanged.
+
 ### Fixed
 
 - Opening the site no longer flashes three half-made screens before the
