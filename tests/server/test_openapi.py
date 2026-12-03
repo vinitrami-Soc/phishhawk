@@ -23,3 +23,18 @@ def test_it_describes_the_api_and_health_but_not_the_pages(app):
 def test_it_carries_the_api_version_not_the_release(app):
     # info.version is required by OpenAPI; the release number would change it on every bump.
     assert json.loads(openapi_json(app))["info"]["version"] == "v1"
+
+
+def test_uploads_are_marked_binary_whatever_the_fastapi_release(app, monkeypatch):
+    # FastAPI 0.165.1 began adding "format": "binary" beside contentMediaType on uploads; earlier releases did not,
+    # and Python 3.10 still installs one. The document must be the same either way.
+    upload = {"contentMediaType": "application/octet-stream", "type": "string"}
+    document = {"info": {"version": "x"}, "components": {"schemas": {"Body": {"properties": {
+        "file": {"anyOf": [dict(upload), {"type": "null"}]},
+        "files": {"anyOf": [{"items": dict(upload), "type": "array"}, {"type": "null"}]},
+        "raw": {"type": "string"}}}}}}
+    monkeypatch.setattr(app, "openapi", lambda: document)
+    body = json.loads(openapi_json(app))["components"]["schemas"]["Body"]["properties"]
+    assert body["file"]["anyOf"][0] == {**upload, "format": "binary"}
+    assert body["files"]["anyOf"][0]["items"] == {**upload, "format": "binary"}
+    assert body["raw"] == {"type": "string"}  # only uploads

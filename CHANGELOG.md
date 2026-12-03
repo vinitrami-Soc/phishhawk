@@ -9,6 +9,12 @@ the JSON and STIX output are the public interface.
 
 ### Fixed
 
+- `docs/api/openapi.json` marks uploads `"format": "binary"` beside their
+  `contentMediaType`, and the document no longer depends on which FastAPI
+  release is installed. FastAPI 0.165.1 began writing the mark and earlier
+  releases did not, so the published document matched the routes on
+  Python 3.10 and failed the check on 3.11 and later.
+
 - Opening the site no longer flashes three half-made screens before the
   product page: the page's summary for search engines in plain unstyled
   text, then "Checking your session", then grey placeholder boxes. The
