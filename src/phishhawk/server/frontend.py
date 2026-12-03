@@ -67,7 +67,7 @@ HEADS = {
         path="/app/privacy",
     ),
     "help": Head(
-        title="Help · PhishHawk",
+        title="How to check an email for phishing (.eml) · PhishHawk",
         share_title="How to download an email as .eml and check it for phishing",
         description="How to download an email as .eml from Gmail, Outlook or Apple Mail, check it for phishing, "
                     "and read what each PhishHawk verdict means.",

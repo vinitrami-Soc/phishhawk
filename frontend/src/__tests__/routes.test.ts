@@ -67,7 +67,7 @@ test('every page has its own title', () => {
   assert.equal(pageTitle({ name: 'tokens' }, true), 'API tokens · PhishHawk');
   assert.equal(pageTitle({ name: 'not-found' }, true), 'Page not found · PhishHawk');
   assert.equal(pageTitle({ name: 'privacy' }, false), 'Privacy and terms · PhishHawk');
-  assert.equal(pageTitle({ name: 'help' }, false), 'Help · PhishHawk');
+  assert.equal(pageTitle({ name: 'help' }, false), 'How to check an email for phishing (.eml) · PhishHawk');
   assert.equal(pageTitle({ name: 'about' }, true), 'Phishing email triage · PhishHawk');
   // signed out, the start page is the product page and every private page is the sign-in page
   assert.equal(pageTitle({ name: 'triage' }, false), 'Phishing email triage · PhishHawk');
