@@ -202,12 +202,26 @@ def create_app(settings: ServerSettings | None = None, services: Services | None
     return app
 
 
+def _mark_uploads_binary(node: Any) -> None:
+    """FastAPI 0.165.1 began writing "format": "binary" beside contentMediaType on uploads; earlier releases,
+    which Python 3.10 still installs, did not. Every upload carries it, whichever release wrote the document."""
+    if isinstance(node, dict):
+        if node.get("type") == "string" and node.get("contentMediaType") == "application/octet-stream":
+            node["format"] = "binary"
+        for value in node.values():
+            _mark_uploads_binary(value)
+    elif isinstance(node, list):
+        for value in node:
+            _mark_uploads_binary(value)
+
+
 def openapi_json(app: FastAPI) -> str:
     """The API description as docs/api/openapi.json holds it: versioned as
     the API (v1), not the release, so a version bump alone does not change
-    the contract."""
+    the contract; uploads are marked binary whatever FastAPI release wrote it."""
     document = app.openapi()
     document["info"]["version"] = "v1"
+    _mark_uploads_binary(document)
     return json.dumps(document, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
 
 
