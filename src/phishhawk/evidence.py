@@ -178,7 +178,7 @@ def keep(directory: str, data: bytes, source: str, analysis: Analysis) -> dict[s
     name = prints["sha256"] + (".msg" if data.startswith(OLE_MAGIC) else ".eml")
     _store(directory, name, data, prints["sha256"])
     record: dict[str, Any] = dict(prints, file=name, source=source,
-                                  analysed_at=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                                  analysed_at=dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
                                   tool="PhishHawk %s" % __version__, verdict=analysis.verdict,
                                   score=analysis.score, analyst=_analyst())
     log = os.path.join(directory, CUSTODY)

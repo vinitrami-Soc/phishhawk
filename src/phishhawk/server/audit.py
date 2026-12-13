@@ -26,7 +26,7 @@ GENESIS = "0" * 64
 def _stamp(at: dt.datetime) -> str:
     """UTC, without an offset: SQLite hands datetimes back without one."""
     if at.tzinfo is not None:
-        at = at.astimezone(dt.timezone.utc).replace(tzinfo=None)
+        at = at.astimezone(dt.UTC).replace(tzinfo=None)
     return at.isoformat()
 
 

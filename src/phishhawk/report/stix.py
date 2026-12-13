@@ -7,6 +7,7 @@ by fifty users becomes one indicator in the platform, not fifty.
 from __future__ import annotations
 
 import uuid
+from datetime import UTC
 from typing import Any
 
 from .. import __version__
@@ -35,8 +36,8 @@ def _escape(value: str) -> str:
 
 
 def _timestamp() -> str:
-    from datetime import datetime, timezone
-    now = datetime.now(timezone.utc)
+    from datetime import datetime
+    now = datetime.now(UTC)
     return now.strftime("%Y-%m-%dT%H:%M:%S.") + "%03dZ" % (now.microsecond // 1000)
 
 

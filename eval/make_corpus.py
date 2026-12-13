@@ -25,7 +25,7 @@ import io
 import os
 import random
 import zipfile
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 from email.utils import format_datetime
 
@@ -97,7 +97,7 @@ class Corpus:
         self.out = out
         self.rng = random.Random(seed)
         self.counts: dict[str, int] = {}
-        self.clock = datetime(2026, 9, 1, 8, 0, tzinfo=timezone.utc)
+        self.clock = datetime(2026, 9, 1, 8, 0, tzinfo=UTC)
         for label in ("phish", "benign"):
             os.makedirs(os.path.join(out, label), exist_ok=True)
 

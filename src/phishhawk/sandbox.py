@@ -146,7 +146,7 @@ def build(data: bytes, analysis: Analysis) -> tuple[str, bytes]:
     members.append(("urls.txt", ("# Links to detonate. NOT defanged: for sandbox submission only.\n"
                                  + "".join(url + "\n" for url in urls)).encode("utf-8")))
     manifest = {"tool": "PhishHawk %s" % __version__, "password": PASSWORD.decode(),
-                "created": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "created": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "message": dict(prints, file=members[0][0], subject=analysis.subject, sender=analysis.from_address,
                                 verdict=analysis.verdict, score=analysis.score),
                 "files": entries, "not_packed": not_packed, "urls": len(urls)}

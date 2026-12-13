@@ -62,9 +62,9 @@ def listing(db: Session, store: BlobStore, workspace_id: int, q: str = "", verdi
     if disputed:
         query = query.where(Analysis.id.in_(feedback.disputed_ids()))
     if since is not None:
-        query = query.where(Analysis.created_at >= dt.datetime.combine(since, dt.time(), dt.timezone.utc))
+        query = query.where(Analysis.created_at >= dt.datetime.combine(since, dt.time(), dt.UTC))
     if until is not None:
-        next_day = dt.datetime.combine(until + dt.timedelta(days=1), dt.time(), dt.timezone.utc)
+        next_day = dt.datetime.combine(until + dt.timedelta(days=1), dt.time(), dt.UTC)
         query = query.where(Analysis.created_at < next_day)
     q = q.strip()
     if q:

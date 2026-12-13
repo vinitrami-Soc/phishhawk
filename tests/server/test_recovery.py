@@ -45,7 +45,7 @@ def _link(sent, kind):
 def _verified(services, username, email):
     with transaction(services.sessions) as s:
         s.execute(update(User).where(User.username == username)
-                  .values(email=email, email_verified_at=dt.datetime.now(dt.timezone.utc)))
+                  .values(email=email, email_verified_at=dt.datetime.now(dt.UTC)))
 
 
 def test_the_mailer_sends_plain_text_over_starttls_and_signs_in(settings, monkeypatch):
@@ -202,7 +202,7 @@ def test_a_reset_link_lasts_an_hour_and_a_disabled_account_gets_none(app, admin,
     _deliver(services)
     token = _link(mail, "reset")
     with transaction(services.sessions) as s:
-        s.execute(update(EmailToken).values(expires_at=dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=1)))
+        s.execute(update(EmailToken).values(expires_at=dt.datetime.now(dt.UTC) - dt.timedelta(seconds=1)))
     assert client.get("/api/v1/password-reset/" + token).status_code == 404
     bob = next(u for u in admin.get("/api/v1/users").json() if u["username"] == "bob")
     admin.patch("/api/v1/users/%d" % bob["id"], json={"disabled": True})

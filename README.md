@@ -13,7 +13,7 @@
 <p align="center">
   <a href="https://github.com/vinitrami-Soc/phishhawk/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/vinitrami-Soc/phishhawk/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/vinitrami-Soc/phishhawk/tags"><img alt="Latest version" src="https://img.shields.io/github/v/tag/vinitrami-Soc/phishhawk?label=version&color=f08c00"></a>
-  <img alt="Python 3.10 to 3.13" src="https://img.shields.io/badge/python-3.10%E2%80%933.13-3776ab">
+  <img alt="Python 3.11 to 3.14" src="https://img.shields.io/badge/python-3.11%E2%80%933.14-3776ab">
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Exports STIX 2.1" src="https://img.shields.io/badge/export-STIX%202.1-8a2be2">
   <img alt="Mapped to MITRE ATT&CK" src="https://img.shields.io/badge/mapped%20to-MITRE%20ATT%26CK-c00">
@@ -178,12 +178,12 @@ flowchart TD
 
 | Requirement | Details |
 |---|---|
-| **Python** | 3.10, 3.11, 3.12 or 3.13 (all four are tested in CI) |
+| **Python** | 3.11, 3.12, 3.13 or 3.14 (all four are tested in CI) |
 | **Operating system** | Linux, macOS or Windows. `install.sh` needs a POSIX shell; on Windows use `pip` or Docker. |
 | **Dependencies** | One: [`requests`](https://pypi.org/project/requests/), installed automatically. Everything else, the `.msg`, RAR, 7z, ISO and Office readers included, is the standard library. Optional extras: `[qr]` for QR codes, `[yara]` for YARA rules. |
 | **Disk** | About 560 KB of code and 100 KB of report fonts, plus a small SQLite cache in `~/.cache/phishhawk/` |
 | **Network** | None with `--offline`. Otherwise outbound HTTPS to the services below. |
-| **Docker** *(optional)* | Any recent Docker. The image is based on `python:3.12-slim` and runs as an unprivileged user. |
+| **Docker** *(optional)* | Any recent Docker. The image is based on `python:3.13-slim` and runs as an unprivileged user. |
 
 **API keys are all optional.** Without any, PhishHawk still runs every offline
 check, plus RDAP domain age and urlscan.io search, which need no key.
@@ -231,7 +231,7 @@ docker run --rm -e VT_API_KEY -v "$PWD:/mail" phishhawk scan mail.eml --html rep
 ```
 
 The container runs as uid 10001, not root. If Docker Hub rate-limits you, build
-with `--build-arg BASE=public.ecr.aws/docker/library/python:3.12-slim`.
+with `--build-arg BASE=public.ecr.aws/docker/library/python:3.13-slim`.
 
 ### Option 4: no install
 
@@ -798,7 +798,7 @@ python eval/run_eval.py --synthetic          # the labelled-corpus regression ga
 ```
 
 CI runs lint, type checks, the tests with coverage and CLI smoke tests on
-Python 3.10 to 3.13, installs and uninstalls through `install.sh`, and builds
+Python 3.11 to 3.14, installs and uninstalls through `install.sh`, and builds
 and runs the Docker image with `--network none`. Publishing a GitHub release
 builds, checks and attaches the package, and pushes it to PyPI and GHCR when
 those are switched on (see `.github/workflows/release.yml`). To regenerate the images in `docs/images`, install the

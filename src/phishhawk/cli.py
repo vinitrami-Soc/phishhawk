@@ -799,7 +799,7 @@ def _triage(args: argparse.Namespace, command: argparse.ArgumentParser,
         kind: functools.partial(bundle.render, kind, analyses, args.tlp) for kind in bundle.BEFORE_HTML}
     renderers["manifest"] = lambda: json.dumps(bundle.manifest(analyses, report_files), indent=2,
                                                ensure_ascii=False) + "\n"
-    day = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d")
+    day = datetime.datetime.now(datetime.UTC).strftime("%Y%m%d")
     report_files: list[dict] = []
     for kind, path in outputs.items():
         if not path or not analyses:
@@ -988,8 +988,8 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     rows: list[tuple[str, str, str, str]] = []
 
     version = platform.python_version()
-    rows.append(("Python", version, "ok" if sys.version_info >= (3, 10) else "fail",
-                 "" if sys.version_info >= (3, 10) else "PhishHawk needs Python 3.10+"))
+    rows.append(("Python", version, "ok" if sys.version_info >= (3, 11) else "fail",
+                 "" if sys.version_info >= (3, 11) else "PhishHawk needs Python 3.11+"))
     try:
         import requests as http
         rows.append(("requests", http.__version__, "ok", "used for enrichment"))

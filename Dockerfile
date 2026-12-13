@@ -1,8 +1,8 @@
 # phishhawk in a box: parses hostile input, so it runs as an unprivileged user
 # and needs nothing mounted read-write except where you want reports written.
 # Override if Docker Hub rate-limits you, e.g.
-#   --build-arg BASE=public.ecr.aws/docker/library/python:3.12-slim
-ARG BASE=python:3.12-slim
+#   --build-arg BASE=public.ecr.aws/docker/library/python:3.13-slim
+ARG BASE=python:3.13-slim
 FROM ${BASE}
 
 LABEL org.opencontainers.image.title="phishhawk" \

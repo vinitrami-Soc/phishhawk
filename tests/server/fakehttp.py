@@ -87,7 +87,7 @@ class FakeGraph(FakeSession):
         self.status_for_messages: int | None = None  # answer every message listing with this status
         self.next_link_host = GRAPH  # where next links point
         self.expired: set[str] = set()  # delta tokens that are no longer valid
-        self.clock = dt.datetime(2026, 10, 1, 9, 0, tzinfo=dt.timezone.utc)
+        self.clock = dt.datetime(2026, 10, 1, 9, 0, tzinfo=dt.UTC)
 
     def add(self, raw: bytes, folder: str = "inbox") -> str:
         self.clock += dt.timedelta(minutes=1)

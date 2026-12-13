@@ -56,7 +56,7 @@ def manifest(analyses: list[Analysis], files: list[dict[str, Any]]) -> dict[str,
     """What a run wrote, so a copy passed along can be checked against it."""
     return {
         "manifest_version": 1,
-        "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "generated_at": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
         "tool": "phishhawk",
         "tool_version": __version__,
         "messages": [{"report_id": report_id(a), "path": a.path, "sha256": a.evidence.get("sha256", ""),
@@ -68,7 +68,7 @@ def manifest(analyses: list[Analysis], files: list[dict[str, Any]]) -> dict[str,
 def render_bundle(analyses: list[Analysis], tlp: str = "amber", day: str | None = None) -> list[RenderedFile]:
     """All six formats and the manifest, named from hashes alone. The HTML
     report lists the other five beside it; the manifest lists all six."""
-    day = day or datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d")
+    day = day or datetime.datetime.now(datetime.UTC).strftime("%Y%m%d")
     files = [RenderedFile(safe_report_name(analyses, kind, day), kind, render(kind, analyses, tlp).encode("utf-8"))
              for kind in BEFORE_HTML]
     page = html.render(analyses, [dict(f.entry(), beside=True) for f in files])

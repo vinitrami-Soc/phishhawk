@@ -32,8 +32,8 @@ if [[ "${1:-}" == "--uninstall" ]]; then
 fi
 
 command -v python3 >/dev/null 2>&1 || die "python3 not found"
-python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' \
-  || die "PhishHawk needs Python 3.10+, found $(python3 --version 2>&1)"
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' \
+  || die "PhishHawk needs Python 3.11+, found $(python3 --version 2>&1)"
 
 mkdir -p "$BIN_DIR"
 route=""

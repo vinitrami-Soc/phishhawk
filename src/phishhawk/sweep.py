@@ -128,9 +128,9 @@ def _iso(value: Any) -> str:
     except ValueError:
         return ""
     if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=dt.timezone.utc)
+        moment = moment.replace(tzinfo=dt.UTC)
     try:
-        return moment.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return moment.astimezone(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     except (OverflowError, ValueError):
         return ""
 
@@ -404,7 +404,7 @@ def _gmail_mailbox(client: _Client, mailbox: str, criteria: Criteria, since: dt.
         headers = _gmail_headers(meta)
         tags = [str(tag) for tag in _list(meta.get("labelIds"))]
         try:
-            received = dt.datetime.fromtimestamp(int(meta.get("internalDate") or 0) / 1000, dt.timezone.utc)
+            received = dt.datetime.fromtimestamp(int(meta.get("internalDate") or 0) / 1000, dt.UTC)
             when = received.strftime("%Y-%m-%dT%H:%M:%SZ") if received.year > 1970 else ""
         except (ValueError, TypeError, OverflowError, OSError):
             when = ""

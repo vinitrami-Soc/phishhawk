@@ -89,7 +89,7 @@ def kpis(data: dict, t: dict) -> str:
         ("False positives", "%.1f%%" % (100 * fp / legit),
          "%d of %s legit emails" % (fp, "{:,}".format(legit)),
          "▼ from %.1f%% in %s" % (100 * fp_before / legit, BEFORE_NAME)),
-        ("Automated tests", "{:,}".format(data["tests"]), "Python 3.10 to 3.13",
+        ("Automated tests", "{:,}".format(data["tests"]), "Python 3.11 to 3.14",
          "▲ from %d in %s" % (base["tests_%s" % BEFORE], BEFORE_NAME)),
     ]
     body, gap, top = [], 12, 84

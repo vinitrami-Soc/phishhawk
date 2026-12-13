@@ -5,7 +5,6 @@ a mailbox over IMAP without changing it."""
 import copy
 import imaplib
 import json
-import sys
 
 import pytest
 
@@ -116,10 +115,9 @@ def test_config_from_json_and_toml(tmp_path):
             "brands": {"northbank": ["northbank.co.uk"]}, "lures": {"credential": ["verifieer uw rekening"]}}
     settings = config.load(write(tmp_path, "c.json", json.dumps(data)))
     assert settings.protect == ["example-corp.co.uk"] and settings.fail_on == "likely"
-    if sys.version_info >= (3, 11):
-        toml = ('protect = ["example-corp.co.uk"]\nblock_domains = ["evil.example"]\n'
-                '[brands]\nnorthbank = ["northbank.co.uk"]\n')
-        assert config.load(write(tmp_path, "c.toml", toml)).block_domains == ["evil.example"]
+    toml = ('protect = ["example-corp.co.uk"]\nblock_domains = ["evil.example"]\n'
+            '[brands]\nnorthbank = ["northbank.co.uk"]\n')
+    assert config.load(write(tmp_path, "c.toml", toml)).block_domains == ["evil.example"]
 
 
 @pytest.mark.parametrize("body, message", [
