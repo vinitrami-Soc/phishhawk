@@ -41,7 +41,7 @@ def test_the_queue_filters_by_day(alice, bob, services):
     with transaction(services.sessions) as s:
         for analysis in s.query(Analysis):
             if analysis.id == 1:
-                analysis.created_at = dt.datetime(2026, 9, 30, 23, 59, tzinfo=dt.timezone.utc)
+                analysis.created_at = dt.datetime(2026, 9, 30, 23, 59, tzinfo=dt.UTC)
     assert _subjects(alice, "?until=2026-09-30") == ["Uploaded"]
     assert len(_subjects(alice, "?since=2026-10-01")) == 3
     assert _subjects(alice, "?since=2026-09-30&until=2026-09-30") == ["Uploaded"]

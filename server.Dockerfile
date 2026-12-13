@@ -1,7 +1,7 @@
 # The PhishHawk web app: phishhawk server run (web app and one worker).
 # The database and the encrypted blobs live in /data; the two keys come from
 # Docker secrets (compose.yaml) or PHISHHAWK_* variables. See docs/SERVER.md.
-ARG BASE=python:3.12-slim
+ARG BASE=python:3.13-slim
 ARG NODE=node:22-slim
 
 # The frontend in frontend/, built once and served at /app/ (docs/FRONTEND.md).

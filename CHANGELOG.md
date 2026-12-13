@@ -7,6 +7,17 @@ the JSON and STIX output are the public interface.
 
 ## [Unreleased]
 
+### Security
+
+- Minimum versions raised so pip can no longer keep or choose a release with
+  published advisories: `requests` 2.33, `cryptography` 50.0,
+  `python-multipart` 0.0.31 and Pillow 13.0. A fresh install already got
+  safe releases; an existing environment could keep old ones.
+- Python 3.10 is no longer supported. It reached end of life in October 2026,
+  and on 3.10 pip can only install Pillow 12.3, which has 42 published
+  advisories (Pillow 13 needs 3.11). CI now tests Python 3.11 to 3.14, and
+  both Docker images are built on `python:3.13-slim`.
+
 ### Changed
 
 - The Help page's title, in the browser tab and for search engines, is

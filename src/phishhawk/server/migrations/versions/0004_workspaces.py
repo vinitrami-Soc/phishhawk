@@ -50,7 +50,7 @@ def upgrade() -> None:
     bind = op.get_bind()
     bind.execute(sa.text("INSERT INTO workspaces (name, kind, created_at) VALUES "
                          "('Default organization', 'organization', :now)"),
-                 {"now": dt.datetime.now(dt.timezone.utc)})
+                 {"now": dt.datetime.now(dt.UTC)})
     default = bind.execute(sa.text("SELECT min(id) FROM workspaces")).scalar()
 
     for table in SCOPED:

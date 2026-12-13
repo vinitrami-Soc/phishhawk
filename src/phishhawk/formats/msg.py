@@ -17,7 +17,7 @@ import email.policy
 import email.utils
 import re
 import struct
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage, Message
 
 from ..mailpolicy import POLICY
@@ -75,7 +75,7 @@ class _Properties:
             return None
         ticks = struct.unpack_from("<Q", value)[0]
         try:
-            return datetime(1601, 1, 1, tzinfo=timezone.utc) + timedelta(microseconds=ticks // 10)
+            return datetime(1601, 1, 1, tzinfo=UTC) + timedelta(microseconds=ticks // 10)
         except OverflowError:
             return None
 

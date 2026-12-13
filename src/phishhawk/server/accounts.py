@@ -153,7 +153,7 @@ def cap_wait(db: Session, now: dt.datetime | None = None) -> float:
     if oldest is None:
         return 0.0
     if oldest.tzinfo is None:
-        oldest = oldest.replace(tzinfo=dt.timezone.utc)
+        oldest = oldest.replace(tzinfo=dt.UTC)
     return max(1.0, (oldest + dt.timedelta(days=1) - now).total_seconds())
 
 

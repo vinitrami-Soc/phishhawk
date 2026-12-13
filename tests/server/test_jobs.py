@@ -98,7 +98,7 @@ def test_a_year_of_finished_jobs_does_not_slow_the_next_claim(db):
 
     from sqlalchemy import insert
 
-    now = dt.datetime.now(dt.timezone.utc)
+    now = dt.datetime.now(dt.UTC)
     with transaction(db) as s:
         s.execute(insert(Job), [{"kind": "mailbox_poll", "payload": {}, "workspace_id": 1, "status": "done",
                                  "attempts": 1, "error": "", "created_at": now,

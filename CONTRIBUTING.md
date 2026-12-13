@@ -84,7 +84,7 @@ The most useful details are:
 
 ## Code style
 
-- Python 3.10+, standard library first. The only runtime dependency is
+- Python 3.11+, standard library first. The only runtime dependency is
   `requests`; a new one needs a very good reason.
 - `ruff check` must pass; the configuration is in `pyproject.toml`.
 - Anything that reads message content must stay linear-time: bound every
@@ -109,5 +109,5 @@ python tools/make_report_shots.py   # report-light/dark/print.png; needs `playwr
 ## Pull requests
 
 - One change per pull request, with a short description of what and why.
-- Tests, lint and the evaluation gate must pass; CI runs them on Python 3.10 to 3.13.
+- Tests, lint and the evaluation gate must pass; CI runs them on Python 3.11 to 3.14.
 - The pull request template has a checklist; please fill it in.

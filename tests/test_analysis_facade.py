@@ -60,7 +60,7 @@ def frozen(monkeypatch):
     class Clock(real.datetime):
         @classmethod
         def now(cls, tz=None):
-            return real.datetime(2026, 10, 12, 9, 0, tzinfo=real.timezone.utc)
+            return real.datetime(2026, 10, 12, 9, 0, tzinfo=real.UTC)
 
     for module in (common, html, markdown):
         monkeypatch.setattr(module, "utc_now", lambda: "2026-10-12 09:00 UTC")

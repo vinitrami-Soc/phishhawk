@@ -11,15 +11,11 @@ from __future__ import annotations
 
 import json
 import os
+import tomllib
 from dataclasses import dataclass, field
 from typing import Any
 
 from . import knowledge
-
-try:  # Python 3.11+
-    import tomllib
-except ModuleNotFoundError:  # pragma: no cover - Python 3.10
-    tomllib = None
 
 FAIL_LEVELS = ("never", "suspicious", "likely", "malicious")
 MAX_CONFIG_BYTES = 1024 * 1024
@@ -137,8 +133,6 @@ def load(path: str = "") -> Config:
         raise ConfigError("%s is larger than 1 MB" % path)
     try:
         if path.lower().endswith(".toml"):
-            if tomllib is None:
-                raise ConfigError("TOML settings need Python 3.11 or newer; use a .json file instead")
             data = tomllib.loads(raw.decode("utf-8"))
         else:
             data = json.loads(raw.decode("utf-8"))
