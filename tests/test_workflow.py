@@ -128,7 +128,9 @@ def test_config_from_json_and_toml(tmp_path):
     ('{"lures": {"x": ["ab"]}}', "at least 4"),
     ("[1, 2]", "table of settings"),
     ("{not json", "c.json"),
-    ("[" * 100_000, "nested too deeply"),
+    # as deep as the largest file load() reads: Python 3.14 bounds recursion by C stack space and
+    # gets through 100,000 levels on some machines
+    ("[" * config.MAX_CONFIG_BYTES, "nested too deeply"),
 ])
 def test_config_mistakes_are_explained(tmp_path, body, message):
     with pytest.raises(config.ConfigError, match=message):
