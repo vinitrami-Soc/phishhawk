@@ -11,9 +11,11 @@ import struct
 import sys
 import time
 from email.message import EmailMessage
+from pathlib import Path
 
 import pytest
 
+import phishhawk
 from phishhawk.cache import Cache
 from phishhawk.cli import main
 from phishhawk.enrich import redact_recipients
@@ -756,3 +758,10 @@ def test_address_headers_full_of_colons():
     a = triage_bytes(raw)
     assert a.from_address == "billing@paypa1-secure.top"
     assert any("lookalike" in s.label for s in a.signals)
+
+
+def test_pillow_s_imagemath_is_never_used():
+    """CI's pip-audit skips CVE-2026-137940, a crash in Pillow's ImageMath with no fixed release yet, because
+    PhishHawk never runs ImageMath. If this fails, take that exception out of .github/workflows/ci.yml."""
+    source = Path(phishhawk.__file__).parent
+    assert not [path.name for path in source.rglob("*.py") if "ImageMath" in path.read_text("utf-8")]

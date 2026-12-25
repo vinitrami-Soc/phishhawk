@@ -73,7 +73,10 @@ jobs:
           "$RUNNER_TEMP/runtime/bin/pip" freeze --exclude-editable | grep -v '^phishhawk' > "$RUNNER_TEMP/runtime.txt"
           cat "$RUNNER_TEMP/runtime.txt"
           python -m pip install pip-audit
-          pip-audit --requirement "$RUNNER_TEMP/runtime.txt" --no-deps --disable-pip --strict
+          # CVE-2026-137940: a crash in Pillow's ImageMath, with no fixed release yet. PhishHawk never runs
+          # ImageMath (tests/test_security.py checks). Take the exception out once Pillow has the fix.
+          pip-audit --requirement "$RUNNER_TEMP/runtime.txt" --no-deps --disable-pip --strict \
+            --ignore-vuln CVE-2026-137940
       - name: Secrets in the code and its history (gitleaks)
         env:
           VERSION: 8.18.4
