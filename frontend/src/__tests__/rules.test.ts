@@ -133,8 +133,8 @@ test('report pictures are either absent or the real ones from the PhishHawk repo
   // PhishHawk repository, as lossless WebP) after export. Until then the login showcase shows its
   // fallback; generated pictures are not allowed.
   const real: Record<string, string> = {
-    'public/brand/report-dark.webp': '1d8e1e7ee654f43dae91c19d03e282d15606489c480e51b173ecbc6a576f7384',
-    'public/brand/report-light.webp': '430572d9d8190a1b59f2f62b577a249b5d9dc338bae28319de55243833675727',
+    'public/brand/report-dark.webp': '6b2cd7d0d9942c1acc960fd51effdc3ccc8ddd653031ce18b28cd49997a4bed6',
+    'public/brand/report-light.webp': '6a6be8480830c097579039f27af35e7f31211ac12d486c783ccdb96138583054',
   };
   for (const [path, sha256] of Object.entries(real)) {
     if (!existsSync(root + path)) continue;

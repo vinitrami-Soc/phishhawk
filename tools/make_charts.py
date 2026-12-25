@@ -67,7 +67,7 @@ def legend(items, x, y, t):
 # ------------------------------------------------------------------ KPIs --
 
 HELD_OUT_LEGIT = ("ham_holdout", "enron", "fixtures", "msg")  # every legitimate set never tuned on
-BEFORE, BEFORE_NAME, AFTER_NAME = "2_0_0", "2.0", "3.2"  # the release compared against, and this one
+BEFORE, BEFORE_NAME, AFTER_NAME = "2_0_0", "2.0", "3.3"  # the release compared against, and this one
 REAL_SETS = ("pot_holdout", "pot_tune", "holdout", "tune", "nazario", "ham_holdout", "enron", "fixtures", "msg",
              "ham_tune", "cpython")
 
@@ -187,7 +187,7 @@ def evaluation(data: dict, t: dict) -> str:
                               "Legitimate mail flagged by mistake · lower is better")
     body += panel
     return frame(body, y + 26, t, "PhishHawk %s against %s on real mail" % (AFTER_NAME, BEFORE_NAME),
-                 "Held-out sets only, scored once after all tuning, both versions on the same messages")
+                 "Held-out sets only, scored after all tuning, both versions on the same messages")
 
 
 # ----------------------------------------------------------- verdict bars --
