@@ -262,7 +262,7 @@ function SampleAnalysis() {
 
             <div className="mt-4 flex flex-wrap gap-2">
               <Chip className="font-mono text-[11px]">T1566.002 Spearphishing Link</Chip>
-              <Chip className="font-mono text-[11px]">T1656 Impersonation</Chip>
+              <Chip className="font-mono text-[11px]">T1684.001 Impersonation</Chip>
             </div>
             <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line pt-4 text-xs text-ink-muted">
               <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -866,9 +866,9 @@ function ReportPreview() {
 const NUMBER_LINES = ['border-b sm:border-r lg:border-b-0', 'border-b lg:border-b-0 lg:border-r', 'border-b sm:border-b-0 sm:border-r', ''];
 
 const NUMBERS = [
-  { value: 81.4, decimals: 1, unit: '%', label: 'of real phishing flagged', detail: '5,714 emails it had never seen. 47.8% of them were called likely phishing.' },
+  { value: 82.5, decimals: 1, unit: '%', label: 'of real phishing flagged', detail: '5,714 emails it had never seen. 59.1% of them were called likely phishing.' },
   { value: 0.8, decimals: 1, unit: '%', label: 'false positives', detail: '45 of 5,945 real legitimate emails were flagged by mistake.' },
-  { value: 6, decimals: 0, unit: 'ms', label: 'median per message', detail: 'Measured on the same 5,714 emails, offline.' },
+  { value: 7, decimals: 0, unit: 'ms', label: 'median per message', detail: 'Measured on the same 5,714 emails, offline.' },
   { value: 0, decimals: 0, unit: '', label: 'indicators sent out by default', detail: 'Reputation providers stay off until an admin turns them on.' },
 ];
 
@@ -876,7 +876,7 @@ function Numbers() {
   return (
     <section id="numbers" aria-labelledby="numbers-title" className={cn(WRAP, 'scroll-mt-28 py-24 sm:py-28')}>
       <SectionHead center eyebrow="Measured" title="Tested on mail it had never seen." titleId="numbers-title">
-        The engine was tuned on one set of real mail and scored once, at the end, on another it had never seen. These are the results.
+        The engine was tuned on one set of real mail and scored, at the end, on another it had never seen. These are the results.
       </SectionHead>
       <Reveal className="mt-14">
         <Panel className="ph-edge ph-glow">
@@ -897,7 +897,7 @@ function Numbers() {
         </Panel>
       </Reveal>
       <p className="mx-auto mt-6 max-w-[90ch] text-center text-xs leading-relaxed text-ink-muted">
-        Measured with the PhishHawk 3.2 engine, offline and with no reputation lookups, on held-out real mail scored once after all tuning. The phishing comes from the phishing_pot
+        Measured with the PhishHawk 3.3 engine, offline and with no reputation lookups, on held-out real mail scored after all tuning. The phishing comes from the phishing_pot
         honeypot, 2022 to 2026. A verdict can still be wrong in either direction, so check the findings before you act.
       </p>
     </section>
@@ -1206,7 +1206,7 @@ function Faq() {
             </Question>
             <Question question="How accurate is it?">
               <p>
-                On 5,714 real phishing emails it had never seen, it flagged 81.4%, and it flagged 45 of 5,945 legitimate emails by mistake (0.8%). That was offline, with no reputation
+                On 5,714 real phishing emails it had never seen, it flagged 82.5%, and it flagged 45 of 5,945 legitimate emails by mistake (0.8%). That was offline, with no reputation
                 lookups. A verdict can still be wrong in either direction, which is why every verdict comes with the findings behind it.
               </p>
             </Question>

@@ -7,6 +7,17 @@ the JSON and STIX output are the public interface.
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-25
+
+PhishHawk now reads a sender that one comma used to hide: a From line such as
+`PayPal, Service <x@evil.top>` switched off every sender check, and one
+phishing email in five was written that way. It catches attacks where every
+link is real (device codes, app approvals, ClickFix) and says what a password
+reset does not undo. The analysis page opens with the findings and the
+actions, and the ATT&CK mapping is release 20's. Python 3.10 is no longer
+supported. Existing commands, options and exit codes are unchanged; a rule
+that matches `T1656` in the output needs `T1684.001`.
+
 ### Added
 
 - **Attacks where the link is real.** A message that asks the reader to enter
@@ -36,6 +47,14 @@ the JSON and STIX output are the public interface.
 
 ### Changed
 
+- The product page, the README and `eval/results.json` quote 3.3's evaluation:
+  82.5% of 5,714 held-out phishing emails flagged and 59.1% called likely
+  phishing, 45 of 5,945 legitimate emails flagged, a median of 7 ms a message.
+  A frontend test checks the page against `eval/results.json`, so a new
+  evaluation cannot leave it behind. The two 200-message samples of the first
+  evaluation keep their 2.2 results there, and leave the README.
+- The report pictures on the product and sign-in pages and in the README, the
+  banner and the demo are recorded from 3.3.0. They still showed 2.2.0.
 - The web app's analysis page answers first. The findings and, beside them,
   the recommended actions come right after the verdict, the five most serious
   findings before a "Show all"; "Was this verdict right?" is asked after the
@@ -87,36 +106,11 @@ the JSON and STIX output are the public interface.
   keeps its screen-tall space while its code loads, without boxes it does
   not have.
 
-- The report pictures on the product and sign-in pages and in the README
-  show the current report, labelled 3.2.0. They were taken from 2.2.0 and
-  still showed that version. All are new screenshots from
-  `tools/make_report_shots.py`; the site's are the same pictures as lossless
-  WebP.
-
-- The product page quotes 3.2's evaluation: 81.4% of 5,714 held-out phishing
-  emails flagged and 47.8% called likely phishing, 45 of 5,945 legitimate
-  emails flagged, a median of 6 ms a message, measured with the 3.2 engine. It
-  quoted 2.2's. A frontend test now checks the page against
-  `eval/results.json`, so a new evaluation cannot leave it behind.
-
 - The terminal report wraps its next step, and with `--verbose` every
   recommended action, inside its 74-column frame, each action's own lines
   indented two more than the next one's first. 3.2's first action, "Search
   every mailbox for copies ...", is 156 characters and ran past the edge of
-  a narrow terminal on one line. The README's demo image, recorded again
-  with `tools/make_demo.py`, shows 3.2's output at the width it had.
-
-### Changed
-
-- The README's headline numbers, charts and evaluation table, and
-  `eval/results.json`, are 3.2's: 81.4% of the 5,714 held-out phishing emails
-  flagged and 47.8% called likely phishing, 45 of the 5,945 held-out
-  legitimate emails flagged, and 1,200 tests. They showed 2.2's. The two
-  200-message samples of the first evaluation cannot be rebuilt from the
-  pinned split, so they keep their 2.2 results in `eval/results.json` and
-  leave the README's table and chart.
-- The README's banner, recorded from a real run by `tools/make_demo.py`, shows
-  3.2.0 and the `sandbox` and `server` commands. It showed 2.2.0.
+  a narrow terminal on one line.
 
 ## [3.2.0] - 2026-11-06
 
@@ -1217,7 +1211,8 @@ repository: a single-file IOC extractor (20 September 2026) and the
 `phishtriage` package (versioned 2.0.0, 23 September 2026). Version numbering
 restarted at 1.0.0 with the new name.
 
-[Unreleased]: https://github.com/vinitrami-Soc/phishhawk/compare/v3.2.0...HEAD
+[Unreleased]: https://github.com/vinitrami-Soc/phishhawk/compare/v3.3.0...HEAD
+[3.3.0]: https://github.com/vinitrami-Soc/phishhawk/releases/tag/v3.3.0
 [3.2.0]: https://github.com/vinitrami-Soc/phishhawk/releases/tag/v3.2.0
 [3.1.0]: https://github.com/vinitrami-Soc/phishhawk/releases/tag/v3.1.0
 [3.0.0]: https://github.com/vinitrami-Soc/phishhawk/releases/tag/v3.0.0

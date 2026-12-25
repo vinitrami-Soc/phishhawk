@@ -1,7 +1,7 @@
 {
-  "about": "Offline evaluation of PhishHawk 3.2.0: parser and heuristics only, no reputation lookups. Held-out sets were scored once, after all tuning (the fixtures set had been studied: its two 2.0 false positives were fixed on purpose in 2.1). Three entries keep their 2.2.0 results, each marked as scored with 2.2.0: the 200-message phishing_pot samples 'holdout' and 'tune', which cannot be rebuilt from the pinned split, and pot_holdout's by_year breakdown. Regenerate the synthetic entry with eval/run_eval.py --synthetic; the real-mail sets come from eval/fetch_phishing_pot.py, eval/fetch_spamassassin.py and eval/fetch_fresh.py.",
-  "generated": "2026-11-16",
-  "tool_version": "3.2.0",
+  "about": "Offline evaluation of PhishHawk 3.3.0: parser and heuristics only, no reputation lookups. Held-out sets were scored after all tuning, and again after two corrections that eval/README.md explains (the fixtures set had been studied: its two 2.0 false positives were fixed on purpose in 2.1). Three entries keep their 2.2.0 results, each marked as scored with 2.2.0: the 200-message phishing_pot samples 'holdout' and 'tune', which cannot be rebuilt from the pinned split, and pot_holdout's by_year breakdown. Regenerate the synthetic entry with eval/run_eval.py --synthetic; the real-mail sets come from eval/fetch_phishing_pot.py, eval/fetch_spamassassin.py and eval/fetch_fresh.py.",
+  "generated": "2026-12-25",
+  "tool_version": "3.3.0",
   "sets": {
     "pot_holdout": {
       "title": "Real phishing, held out, 2022 to 2026",
@@ -10,36 +10,36 @@
         "emails": 5714,
         "verdicts": {
           "phish": {
-            "LIKELY PHISHING": 2731,
-            "SUSPICIOUS": 1923,
-            "NO STRONG INDICATORS": 1060
+            "LIKELY PHISHING": 3376,
+            "SUSPICIOUS": 1338,
+            "NO STRONG INDICATORS": 1000
           }
         },
         "phish": 5714,
         "benign": 0,
         "errors": 0,
         "flagged": {
-          "tp": 4654,
-          "fn": 1060,
+          "tp": 4714,
+          "fn": 1000,
           "fp": 0,
           "tn": 0,
-          "recall": 0.8145,
+          "recall": 0.825,
           "false_positive_rate": null,
           "precision": 1.0
         },
         "strict": {
-          "tp": 2731,
-          "fn": 2983,
+          "tp": 3376,
+          "fn": 2338,
           "fp": 0,
           "tn": 0,
-          "recall": 0.4779,
+          "recall": 0.5908,
           "false_positive_rate": null,
           "precision": 1.0
         },
         "timing_ms": {
-          "median": 6.1,
-          "p95": 33.6,
-          "max": 629.4
+          "median": 6.7,
+          "p95": 37.4,
+          "max": 680.8
         }
       },
       "by_year": {
@@ -93,36 +93,36 @@
         "emails": 2500,
         "verdicts": {
           "phish": {
-            "LIKELY PHISHING": 1196,
-            "SUSPICIOUS": 862,
-            "NO STRONG INDICATORS": 442
+            "LIKELY PHISHING": 1477,
+            "SUSPICIOUS": 607,
+            "NO STRONG INDICATORS": 416
           }
         },
         "phish": 2500,
         "benign": 0,
         "errors": 0,
         "flagged": {
-          "tp": 2058,
-          "fn": 442,
+          "tp": 2084,
+          "fn": 416,
           "fp": 0,
           "tn": 0,
-          "recall": 0.8232,
+          "recall": 0.8336,
           "false_positive_rate": null,
           "precision": 1.0
         },
         "strict": {
-          "tp": 1196,
-          "fn": 1304,
+          "tp": 1477,
+          "fn": 1023,
           "fp": 0,
           "tn": 0,
-          "recall": 0.4784,
+          "recall": 0.5908,
           "false_positive_rate": null,
           "precision": 1.0
         },
         "timing_ms": {
-          "median": 6.3,
-          "p95": 32.7,
-          "max": 366.2
+          "median": 6.9,
+          "p95": 36.6,
+          "max": 370.9
         }
       }
     },
@@ -215,36 +215,36 @@
         "emails": 2279,
         "verdicts": {
           "phish": {
-            "NO STRONG INDICATORS": 986,
-            "SUSPICIOUS": 615,
-            "LIKELY PHISHING": 678
+            "LIKELY PHISHING": 688,
+            "SUSPICIOUS": 608,
+            "NO STRONG INDICATORS": 983
           }
         },
         "phish": 2279,
         "benign": 0,
         "errors": 0,
         "flagged": {
-          "tp": 1293,
-          "fn": 986,
+          "tp": 1296,
+          "fn": 983,
           "fp": 0,
           "tn": 0,
-          "recall": 0.5674,
+          "recall": 0.5687,
           "false_positive_rate": null,
           "precision": 1.0
         },
         "strict": {
-          "tp": 678,
-          "fn": 1601,
+          "tp": 688,
+          "fn": 1591,
           "fp": 0,
           "tn": 0,
-          "recall": 0.2975,
+          "recall": 0.3019,
           "false_positive_rate": null,
           "precision": 1.0
         },
         "timing_ms": {
-          "median": 5.1,
-          "p95": 11.0,
-          "max": 45.9
+          "median": 5.6,
+          "p95": 11.9,
+          "max": 33.7
         }
       }
     },
@@ -701,5 +701,5 @@
     "tests_2_1_0": 528,
     "median_parse_ms_2_1_0": 6.0
   },
-  "tests": 1200
+  "tests": 1259
 }

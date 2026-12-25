@@ -72,10 +72,10 @@ $ phishhawk scan samples/sample_benign.eml samples/sample_phish.eml --quiet --of
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/chart-kpis-dark.svg">
-  <img src="docs/images/chart-kpis-light.svg" width="760" alt="Four headline numbers. 81.4% of 5,714 unseen real phishing emails flagged, up from 79.9% in 2.0. 47.8% of the same emails called likely phishing, up from 30.5% in 2.0. 0.8% false positives: 45 of 5,945 held-out real legitimate emails, down from 0.9% in 2.0. 1,200 automated tests, up from 403 in 2.0.">
+  <img src="docs/images/chart-kpis-light.svg" width="760" alt="Four headline numbers. 82.5% of 5,714 unseen real phishing emails flagged, up from 79.9% in 2.0. 59.1% of the same emails called likely phishing, up from 30.5% in 2.0. 0.8% false positives: 45 of 5,945 held-out real legitimate emails, down from 0.9% in 2.0. 1,259 automated tests, up from 403 in 2.0.">
 </picture>
 
-<sub>Measured offline, with no reputation lookups, on held-out real mail scored once after all tuning: 5,714
+<sub>Measured offline, with no reputation lookups, on held-out real mail scored after all tuning: 5,714
 phishing emails from 2022 to 2026 and 5,945 legitimate ones. [How these numbers were measured](#tested-on-real-mail).</sub>
 
 ## Contents
@@ -257,7 +257,7 @@ A public server, with Postgres, a Cloudflare Tunnel, backups and deploys from Gi
 
 ```console
 $ phishhawk doctor
-PhishHawk 3.2.0 doctor
+PhishHawk 3.3.0 doctor
 
   OK    Python             3.12.4
   OK    requests           2.32.3
@@ -508,19 +508,19 @@ messages.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/chart-evaluation-dark.svg">
-  <img src="docs/images/chart-evaluation-light.svg" width="760" alt="Dumbbell chart, PhishHawk 2.0 against 3.2 on held-out real mail. Phishing flagged: 5,714 unseen emails from 2022 to 2026, 79.9% to 81.4%; 2,279 phishing emails from 2005 to 2007, 57.7% to 56.7%. Called likely phishing: 30.5% to 47.8%, and 26.7% to 29.7%. Legitimate mail flagged by mistake: everyday mail 0.5% to 0.4%, spam-like mail 17.6% to 13.6%, Enron business mail 0.2% in both, mail-library edge cases 11% to 8.8%.">
+  <img src="docs/images/chart-evaluation-light.svg" width="760" alt="Dumbbell chart, PhishHawk 2.0 against 3.3 on held-out real mail. Phishing flagged: 5,714 unseen emails from 2022 to 2026, 79.9% to 82.5%; 2,279 phishing emails from 2005 to 2007, 57.7% to 56.9%. Called likely phishing: 30.5% to 59.1%, and 26.7% to 30.2%. Legitimate mail flagged by mistake: everyday mail 0.5% to 0.4%, spam-like mail 17.6% to 13.6%, Enron business mail 0.2% in both, mail-library edge cases 11% to 8.8%.">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/chart-verdicts-dark.svg">
-  <img src="docs/images/chart-verdicts-light.svg" width="760" alt="Stacked bars of 3.2's verdicts. Unseen phishing, 5,714 emails: 2,731 likely phishing, 1,923 suspicious, 1,060 not flagged. Phishing from 2005 to 2007, 2,279 emails: 678 likely phishing, 615 suspicious, 986 not flagged. Held-out legitimate mail, 5,945 emails: 5,900 not flagged, 39 suspicious, 6 likely phishing.">
+  <img src="docs/images/chart-verdicts-light.svg" width="760" alt="Stacked bars of 3.3's verdicts. Unseen phishing, 5,714 emails: 3,376 likely phishing, 1,338 suspicious, 1,000 not flagged. Phishing from 2005 to 2007, 2,279 emails: 688 likely phishing, 608 suspicious, 983 not flagged. Held-out legitimate mail, 5,945 emails: 5,900 not flagged, 39 suspicious, 6 likely phishing.">
 </picture>
 
 | Data set | Emails | Flagged | Strict | False positives | Median time |
 |---|---|---|---|---|---|
-| Real phishing, **held out**, 2022 to 2026: every [phishing_pot](https://github.com/rf-peixoto/phishing_pot) honeypot email not used before, split at random | 5,714 | **81.4%** (2.0: 79.9%) | **47.8%** (2.0: 30.5%) | n/a | 6 ms |
-| Real phishing, **held out**, 2005 to 2007: Jose Nazario's phishing corpus | 2,279 | 56.7% (2.0: 57.7%) | 29.7% (2.0: 26.7%) | n/a | 5 ms |
-| Real phishing used while developing detections (the other part of the split) | 2,500 | 82.3% | 47.8% | n/a | 6 ms |
+| Real phishing, **held out**, 2022 to 2026: every [phishing_pot](https://github.com/rf-peixoto/phishing_pot) honeypot email not used before, split at random | 5,714 | **82.5%** (2.0: 79.9%) | **59.1%** (2.0: 30.5%) | n/a | 7 ms |
+| Real phishing, **held out**, 2005 to 2007: Jose Nazario's phishing corpus | 2,279 | 56.9% (2.0: 57.7%) | 30.2% (2.0: 26.7%) | n/a | 6 ms |
+| Real phishing used while developing detections (the other part of the split) | 2,500 | 83.4% | 59.1% | n/a | 7 ms |
 | Real legitimate mail, **held out**: SpamAssassin `easy_ham_2` | 1,400 | n/a | n/a | **0.4%** (6; 2.0: 7) | 3 ms |
 | Real legitimate mail, **held out**: half of SpamAssassin `hard_ham` (legitimate mail that looks like spam) | 125 | n/a | n/a | 13.6% (17; 2.0: 22) | 17 ms |
 | Real legitimate mail, **held out**: Enron business mail | 4,279 | n/a | n/a | **0.2%** (10; 2.0: 10) | 3 ms |
@@ -535,9 +535,14 @@ mistake, and a set of only legitimate mail has no phishing to catch. The two
 200-message samples of the first evaluation, and earlier releases' results,
 are in [eval/README.md](eval/README.md).
 
-**The held-out numbers are the honest ones.** Those sets were scored once, at
-the end, after all tuning was finished. Some things to know about them:
+**The held-out numbers are the honest ones.** Those sets are scored at the
+end, after all tuning is finished; 3.3's were scored again after two corrections that
+[eval/README.md](eval/README.md) explains. Some things to know about them:
 
+- **3.3 reads a sender one phish in five was hiding.** 1,180 of the 5,714 have a
+  comma or similar in the From line that makes a strict parser read no address, so
+  no sender check ran on them. Reading it moved 638 emails from suspicious to likely
+  phishing and newly flagged 60, with no verdict changed on 5,945 legitimate emails.
 - **Far more of it is called likely phishing.** 2.1 weighs independent
   evidence: one high signal backed by another kind of finding is enough. By the
   year the phishing was sent, strict recall rose from 2.0 to 2.1 in every year:

@@ -51,7 +51,7 @@ Before 1.2.0, the first real-mail evaluation found a parse that took 60
 seconds, and 1.1.0 flagged 23.3% of everyday legitimate mail; see the sections
 further down.
 
-## Since 3.2 (not released yet)
+## The 3.3 evaluation
 
 Two changes reach verdicts: the sender is read from a From line that breaks the
 address format (`PayPal, Service <x@evil.top>`), and the requests behind device
