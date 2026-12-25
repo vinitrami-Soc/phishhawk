@@ -36,6 +36,13 @@ the JSON and STIX output are the public interface.
 
 ### Changed
 
+- The web app's analysis page answers first. The findings and, beside them,
+  the recommended actions come right after the verdict, the five most serious
+  findings before a "Show all"; "Was this verdict right?" is asked after the
+  evidence, and the report ID, SHA-256, submitter and limitations come last.
+  The first finding was 1,117 pixels down on a 900-pixel laptop screen and
+  1,573 on an 844-pixel phone; it is now on the first screen of both.
+
 - ATT&CK mapping moved to Enterprise release 20. MITRE revoked T1656
   Impersonation in April 2026 in favour of **T1684.001** and replaced the
   Defense Evasion tactic with **Stealth** and **Defense Impairment**; every
