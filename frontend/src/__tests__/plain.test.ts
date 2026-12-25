@@ -4,7 +4,7 @@ import { FALLBACK_REASON, REASONS, plainReasons, plainSteps, plainVerdict } from
 
 const VERDICTS = ['MALICIOUS', 'LIKELY PHISHING', 'SUSPICIOUS', 'NO STRONG INDICATORS'] as const;
 // The engine's FAMILIES (src/phishhawk/models.py); tests/test_plain_words.py checks the engine's side.
-const FAMILIES = ['auth', 'sender', 'link', 'attachment', 'content', 'evasion', 'intel', 'policy'];
+const FAMILIES = ['auth', 'sender', 'link', 'attachment', 'content', 'access', 'evasion', 'intel', 'policy'];
 
 const signal = (severity: 'high' | 'medium' | 'low', family?: string) => ({ severity, label: 'a finding', techniques: [], family });
 
@@ -66,4 +66,19 @@ test('a scam with nothing to click is answered by a reply, so the steps say not 
     assert.match(plainSteps(verdict)[0].text, /reply/i);
   }
   assert.match(REASONS.content, /reply/i);
+});
+
+test('someone who entered a code, approved an app or pasted a command is told what a new password does not fix', () => {
+  const asked = (technique: string, severity: 'high' | 'low' = 'high') => [{ severity, family: 'access', techniques: [technique] }];
+  for (const verdict of ['MALICIOUS', 'LIKELY PHISHING', 'SUSPICIOUS'] as const) {
+    const plain = plainSteps(verdict);
+    const code = plainSteps(verdict, asked('T1528'));
+    assert.equal(code.length, plain.length + 1, verdict);
+    assert.deepEqual(code[0], plain[0]); // "don't click" still comes first
+    assert.match(code[1].lead ?? '', /entered the code or approved the app/);
+    assert.match(code[1].text, /sign out of every device/);
+    assert.match(plainSteps(verdict, asked('T1204.004'))[1].text, /Disconnect that computer/);
+  }
+  assert.deepEqual(plainSteps('SUSPICIOUS', asked('T1528', 'low')), plainSteps('SUSPICIOUS'));
+  assert.deepEqual(plainSteps('NO STRONG INDICATORS', asked('T1528')), plainSteps('NO STRONG INDICATORS'));
 });

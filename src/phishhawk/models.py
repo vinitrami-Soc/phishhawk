@@ -68,7 +68,7 @@ def signal_kind(label: str) -> str:
 # What part of a message a signal is about. Two signals from different
 # families are independent evidence; two from the same family (DKIM fail and
 # DMARC fail, say) are one finding seen twice.
-FAMILIES = ("auth", "sender", "link", "attachment", "content", "evasion", "intel", "policy")
+FAMILIES = ("auth", "sender", "link", "attachment", "content", "access", "evasion", "intel", "policy")
 
 
 @dataclass

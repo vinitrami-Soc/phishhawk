@@ -30,6 +30,7 @@ from email.message import Message
 from typing import Any
 
 from . import qr as qrcodes
+from .access import pasted_command
 from .attachments import Inspector, file_ioc, password_candidates
 from .extract import (
     DOMAINISH_RE,
@@ -1035,11 +1036,13 @@ def _inspect_html(ioc: FileIoc, data: bytes, bucket: dict[str, UrlIoc], scan: _Q
             _add_url(bucket, url, source + " atob-decoded")
             decoded_urls.append(url)
 
+    trap = pasted_command(found.text[:MAX_ATTACHED_TEXT], found.script_text[:MAX_ATTACHED_TEXT])
     ioc.html = {
         "forms": found.forms,
         "password_inputs": found.password_inputs,
         "smuggling": found.smuggling_markers,
         "redirects": found.redirects,
         "decoded_urls": decoded_urls,
+        "paste_trap": (trap.command or trap.steps) if trap and trap.steps else "",
         "scripts": bool(found.script_text.strip()) or bool(_EVENT_HANDLER_RE.search(text[:2_000_000])),
     }

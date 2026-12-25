@@ -70,6 +70,8 @@ WHY_IT_MATTERS = {
     "link": "Links or QR codes lead somewhere other than they seem, or to hosting common in phishing.",
     "attachment": "Attached files can run code, hide a payload or collect credentials.",
     "content": "The wording pushes the reader to act: sign in, pay, hurry or reply with their details.",
+    "access": "The reader hands over access themselves: a code, an approval or a pasted command. The page can be "
+              "genuine, so link and reputation checks see nothing wrong.",
     "evasion": "The message hides or disguises content to get past mail filters.",
     "intel": "A reputation service already reports this indicator.",
     "policy": "It matches your organisation's own block list or YARA rules.",
@@ -82,6 +84,7 @@ WHAT_TO_CHECK = {
     "link": "Do not open the link; look for visits to its host in the proxy logs.",
     "attachment": "Do not open the file; detonate it in a sandbox and hunt its SHA-256 in EDR.",
     "content": "Ask the recipient whether they acted on the request.",
+    "access": "Ask the recipient whether they did it, then look for the sign-in, the approved app or the command.",
     "evasion": "Read the hidden content in the raw message: it shows what the filters were meant to miss.",
     "intel": "Read the reputation result and how recent it is.",
     "policy": "Read the rule that matched and why it was written.",

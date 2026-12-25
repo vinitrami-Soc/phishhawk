@@ -22,6 +22,8 @@ TECHNIQUES: dict[str, str] = {
     "T1036.008": "Masquerading: Masquerade File Type",
     "T1204.001": "User Execution: Malicious Link",
     "T1204.002": "User Execution: Malicious File",
+    "T1204.004": "User Execution: Malicious Copy and Paste",
+    "T1528": "Steal Application Access Token",
     "T1583.001": "Acquire Infrastructure: Domains",
     "T1583.006": "Acquire Infrastructure: Web Services",
     "T1608.005": "Stage Capabilities: Link Target",
@@ -57,6 +59,8 @@ EVIDENCE: dict[str, str] = {
     "T1036.008": "files whose magic bytes contradict their extension",
     "T1204.001": "links the recipient is lured to click (VirusTotal-confirmed)",
     "T1204.002": "risky or macro-enabled files the recipient is lured to open",
+    "T1204.004": "ClickFix: steps to paste a command into Windows Run, a terminal or File Explorer",
+    "T1528": "device codes to enter at a real sign-in page; links that ask to approve an app",
     "T1583.001": "lookalike, punycode, high-abuse-TLD and newly registered domains",
     "T1583.006": "links to free hosting, tunnels, IPFS, cloud storage and form builders",
     "T1608.005": "URL shorteners, raw-IP hosts and HTML redirects",
@@ -90,7 +94,7 @@ def technique_url(technique_id: str) -> str:
 # evidence sits.
 TACTIC_ORDER: tuple[str, ...] = (
     "Reconnaissance", "Resource Development", "Initial Access", "Execution", "Stealth", "Defense Impairment",
-    "Impact",
+    "Credential Access", "Impact",
 )
 
 # Every tactic of the Enterprise matrix. The ones outside TACTIC_ORDER happen
@@ -110,6 +114,7 @@ TACTICS: dict[str, str] = {
     "T1036": "Stealth",
     "T1027": "Stealth",
     "T1684": "Stealth",
+    "T1528": "Credential Access",
     "T1657": "Impact",
     "T1585": "Resource Development",
     "T1059": "Execution",

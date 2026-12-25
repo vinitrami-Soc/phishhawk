@@ -7,6 +7,22 @@ the JSON and STIX output are the public interface.
 
 ## [Unreleased]
 
+### Added
+
+- **Attacks where the link is real.** A message that asks the reader to enter
+  a device code at Microsoft's, Google's or GitHub's own page, to approve an
+  app that can read their mail and files, or to paste a command into Windows
+  Run or a terminal (ClickFix) scored 0: every link in it is genuine. The
+  request itself is now read, in the message and in HTML attachments, and
+  the code or app ID is quoted for the sign-in log. `redirect_uri` in a
+  sign-in link is followed and checked like any other link.
+- The next steps fit those attacks. They no longer send an analyst to
+  detonate a genuine Microsoft page in a sandbox, and say what a password
+  reset does not undo: sessions, registered devices, approved apps and a
+  command that already ran. The web app's plain-words view tells a person who
+  already did it what to do.
+- A new signal family, `access`, in the JSON report and its schema.
+
 ### Security
 
 - Minimum versions raised so pip can no longer keep or choose a release with

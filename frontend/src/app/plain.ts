@@ -24,6 +24,7 @@ export const REASONS: Readonly<Record<string, string>> = {
   link: 'A link leads somewhere other than it shows, or to a kind of website often used for scams.',
   attachment: 'An attachment could harm your device or ask for your password.',
   content: 'The wording pushes you to act fast, pay, sign in, or reply with your details.',
+  access: 'It asks you to enter a code, approve an app or paste a command. The page can be real, and it still lets the sender in.',
   auth: 'The email could not be confirmed as coming from the address it shows.',
   evasion: 'The email hides parts of itself to get past spam filters.',
   intel: 'Security services already report a link or file in this email as harmful.',
@@ -37,6 +38,20 @@ const SCAM: PlainStep[] = [
   { text: 'Report it as phishing in your email app, then delete it. In the UK you can also forward it to report@phishing.gov.uk.' },
   { lead: 'Already clicked a link or typed a password?', text: 'Change that password now, and anywhere else you use it, and turn on 2-step verification.' },
   { lead: 'Shared bank or card details?', text: 'Call your bank on the number on the back of your card.' },
+];
+
+/** For someone who already handed over access: a new password alone does not end a session or undo a command. */
+const ACCESS_STEPS: readonly (PlainStep & { technique: string })[] = [
+  {
+    technique: 'T1528',
+    lead: 'Already entered the code or approved the app?',
+    text: "Open your account's security page, sign out of every device, and remove any app or device you don't recognise. Then change your password.",
+  },
+  {
+    technique: 'T1204.004',
+    lead: 'Already pasted the command?',
+    text: 'Disconnect that computer from the internet and have it checked. Change your passwords from a different device.',
+  },
 ];
 
 const STEPS: Record<Verdict, PlainStep[]> = {
@@ -59,8 +74,12 @@ export function plainVerdict(verdict: string): PlainVerdict {
   return VERDICTS[known(verdict)];
 }
 
-export function plainSteps(verdict: string): PlainStep[] {
-  return STEPS[known(verdict)];
+export function plainSteps(verdict: string, signals: Pick<Signal, 'severity' | 'family' | 'techniques'>[] = []): PlainStep[] {
+  const steps = STEPS[known(verdict)];
+  if (known(verdict) === 'NO STRONG INDICATORS') return steps;
+  const asked = signals.filter((s) => s.family === 'access' && s.severity !== 'low').flatMap((s) => s.techniques);
+  const access = ACCESS_STEPS.filter((step) => asked.includes(step.technique)).map(({ lead, text }) => ({ lead, text }));
+  return access.length ? [steps[0], ...access, ...steps.slice(1)] : steps;
 }
 
 /** Up to three reasons, the most serious finding of each family first; none for a message with no warning signs. */

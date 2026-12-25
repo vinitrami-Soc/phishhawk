@@ -18,6 +18,7 @@ from the code in `src/phishhawk/heuristics.py`, `lookalike.py` and `models.py`.
   - [Calendar invitations](#calendar-invitations)
   - [Hidden text and filter evasion](#hidden-text-and-filter-evasion)
   - [Body and language](#body-and-language)
+  - [Access handed over by the reader](#access-handed-over-by-the-reader)
   - [Money: wallets and business email compromise](#money-wallets-and-business-email-compromise)
   - [Message structure](#message-structure)
   - [Your own lists and rules](#your-own-lists-and-rules)
@@ -343,6 +344,26 @@ also with whitespace squeezed out so `v e r i f y` still matches.
 The lure categories are credentials, delivery, payment, prizes, advance fee,
 extortion, callback, QR code, crypto-wallet recovery, casino bonuses, job
 offers, and a foreign-language set.
+
+### Access handed over by the reader
+
+In these attacks every link can be genuine: the reader enters a code, approves
+an app or pastes a command, and no password is typed where a filter could see
+it. The request gives them away, so that is what is read. A message really from
+a known brand or your own domain (DMARC pass) gets Medium instead of High.
+
+| Signal | Severity | ATT&CK |
+|---|---|---|
+| Device code: a code to enter at a real device sign-in page (`microsoft.com/devicelogin`, `aka.ms/devicelogin`, `google.com/device`, `github.com/login/device`, AWS, Okta), which signs the sender in as the reader. The code is quoted, to match against the sign-in log | High | T1528, T1566.002 |
+| A link to such a page without a code | Low | T1528 |
+| App approval: a Microsoft, Google or GitHub link that asks for access to mail, files, chats, code and so on, or for an administrator's approval for the whole organisation. The app ID is quoted, to look up and remove | High | T1528, T1566.002 |
+| ConsentFix: a sign-in link that sends the code to the reader's own computer (`localhost`, `nativeclient`), to be pasted back to the sender | High | T1528, T1566.002 |
+| A sign-in page that sends the browser on to a stranger's site through `redirect_uri`, even when the sign-in fails. A sign-in that returns to the sender's own site is ordinary | Medium | T1608.005 |
+| ClickFix: steps to open Windows Run, a terminal or File Explorer and paste, in the message or an HTML attachment, or an attachment whose script puts a command that downloads and runs code on the clipboard | High | T1204.004 |
+| A command that downloads and runs code (`powershell … \| iex`, `mshta https:`, `curl … \| sh`), without steps to paste it | Medium | T1204.004 |
+
+When the lure page sits behind an ordinary link, the message itself shows none
+of this: the link checks are all there is to go on.
 
 ### Money: wallets and business email compromise
 
