@@ -10,7 +10,7 @@ def labels(a):
 def test_classic_phish():
     a = triage_file(sample("sample_phish.eml"))
     assert a.verdict == "LIKELY PHISHING"
-    assert {"T1566.002", "T1656", "T1036", "T1036.007", "T1583.001"} <= set(a.techniques)
+    assert {"T1566.002", "T1684.001", "T1036", "T1036.007", "T1583.001"} <= set(a.techniques)
     assert any("homoglyph lookalike of microsoft" in label for label in labels(a))
     assert any("link text/href mismatch" in label for label in labels(a))
 

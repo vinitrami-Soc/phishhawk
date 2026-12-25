@@ -121,19 +121,19 @@ attacker who registers a lookalike domain can pass SPF, DKIM and DMARC.
 
 | Signal | Severity | ATT&CK |
 |---|---|---|
-| Reply-To domain differs from the From domain | High; Medium on mailing-list mail | T1656 |
+| Reply-To domain differs from the From domain | High; Medium on mailing-list mail | T1684.001 |
 | Reply-To goes to the mailing list the message came through | Low | none |
-| Display name claims a brand (`Microsoft Account Team`) the domain does not back up. A brand's name on a country domain (`paypal.de`, `amazon.co.jp`, `lidl.fr`) counts as its own, except on a TLD sold as a generic one (`.co`, `.io`) or a high-abuse one | High | T1656 |
-| The From address is a whole address in quotes with no domain of its own (`<"service@adac.de">`), which a mail client shows but no server checked, or a quoted address in front of the real domain (`"billing@bank.example"@evil.top`) | High | T1656, T1036 |
+| Display name claims a brand (`Microsoft Account Team`) the domain does not back up. A brand's name on a country domain (`paypal.de`, `amazon.co.jp`, `lidl.fr`) counts as its own, except on a TLD sold as a generic one (`.co`, `.io`) or a high-abuse one | High | T1684.001 |
+| The From address is a whole address in quotes with no domain of its own (`<"service@adac.de">`), which a mail client shows but no server checked, or a quoted address in front of the real domain (`"billing@bank.example"@evil.top`) | High | T1684.001, T1036 |
 | The sender's address is on free web hosting (`no-reply@x.firebaseapp.com`), where anyone can pick the name | Medium | T1585.002 |
-| Display name shows a different email address | Medium | T1656 |
-| Display name reads as an organisation, address is free-mail (`HR Payroll <x@gmail.com>`) | Medium | T1656 |
-| Subject poses as a brand's notice, but neither the sender nor any link belongs to that brand | *varies*: High with a credential ask and links, else Medium | T1656 |
-| Forwarded original: display name claims a brand the address does not back up | High | T1656 |
-| Forwarded original: an organisation writes from free-mail | Medium | T1656 |
-| The From address uses a brand's domain, but DKIM does not pass and DMARC fails or is missing: the From line is probably forged | High | T1656, T1036 |
-| Display name imitates a brand with look-alike characters (`PayPaI`, `Amaz0n`, `Iedger`) and the domain is not the brand's | High | T1656, T1036 |
-| The subject or display name spells a brand with look-alike characters | High | T1036, T1656 |
+| Display name shows a different email address | Medium | T1684.001 |
+| Display name reads as an organisation, address is free-mail (`HR Payroll <x@gmail.com>`) | Medium | T1684.001 |
+| Subject poses as a brand's notice, but neither the sender nor any link belongs to that brand | *varies*: High with a credential ask and links, else Medium | T1684.001 |
+| Forwarded original: display name claims a brand the address does not back up | High | T1684.001 |
+| Forwarded original: an organisation writes from free-mail | Medium | T1684.001 |
+| The From address uses a brand's domain, but DKIM does not pass and DMARC fails or is missing: the From line is probably forged | High | T1684.001, T1036 |
+| Display name imitates a brand with look-alike characters (`PayPaI`, `Amaz0n`, `Iedger`) and the domain is not the brand's | High | T1684.001, T1036 |
+| The subject or display name spells a brand with look-alike characters | High | T1036, T1684.001 |
 | Display name mixes alphabets inside a word (Latin with Cyrillic, Greek, Armenian or Cherokee look-alikes). A word in another alphabet with one stray Latin letter (a Russian name typed with one key on the wrong layout) is a typo, not a disguise, and is not flagged | High | T1036 |
 | Subject mixes alphabets inside a word | Medium | T1036 |
 | Subject written in styled Unicode letters (`𝐔𝐫𝐠𝐞𝐧𝐭`, `Ｖｅｒｉｆｙ`), which keyword filters do not read as text | Medium | T1027 |
@@ -164,7 +164,7 @@ is compared with 134 well-known brands and with your
 | **tld-swap** | `example.co` vs `example.com`, `slack.net` | Same name, different suffix. A brand's name under an established country domain (`yahoo.co.uk`, `santander.com.br`) is taken as the brand's own site | Medium, because organisations often own several TLDs of their name |
 
 Each lookalike raises a signal tagged T1583.001 (Acquire Infrastructure:
-Domains) and T1656 (Impersonation); homoglyphs are also tagged T1036
+Domains) and T1684.001 (Impersonation); homoglyphs are also tagged T1036
 (Masquerading). URLs on a lookalike host are marked as flagged in every report.
 
 ### Links
@@ -304,7 +304,7 @@ are analysed like any other.
 
 | Signal | Severity | ATT&CK |
 |---|---|---|
-| The invitation's organiser is not the sender | Medium | T1656 |
+| The invitation's organiser is not the sender | Medium | T1684.001 |
 | The invitation carries links | Low | T1566.002 |
 
 ### Hidden text and filter evasion
@@ -334,7 +334,7 @@ also with whitespace squeezed out so `v e r i f y` still matches.
 |---|---|---|
 | Advance-fee or extortion wording | High with 2+ phrases, else Medium | T1566 |
 | Credential, delivery, payment, prize or job wording, or Portuguese, Spanish, German or French lure wording | Medium with 2+ phrases, else Low | T1566 |
-| Callback phishing: a fake renewal or order plus a phone number | High with no links or from free-mail, else Medium | T1566.004, T1656 |
+| Callback phishing: a fake renewal or order plus a phone number | High with no links or from free-mail, else Medium | T1566.004, T1684.001 |
 | QR-code lure: "scan the code" plus an image | High with no links and an MFA or credential ask, else Medium | T1566.002 |
 | Greets the recipient by email address instead of by name | Low | T1566 |
 | Recipient's address pasted into the subject | Low | T1566 |
@@ -354,9 +354,9 @@ indicators.
 |---|---|---|
 | Asks for payment to a crypto wallet (extortion, fake investment) | High | T1657 |
 | A wallet address appears in the message | Low | T1657 |
-| A lookalike of **your** domain asks for money (invoice, wire, gift cards) | High | T1656, T1657 |
-| A free-mail sender asks for money | Medium | T1656, T1657 |
-| A free-mail sender offers a job ("recruitment opportunity", "talent partner", "send your CV" …): a recruiter writes from the agency's or employer's own domain | Medium | T1656, T1566 |
+| A lookalike of **your** domain asks for money (invoice, wire, gift cards) | High | T1684.001, T1657 |
+| A free-mail sender asks for money | Medium | T1684.001, T1657 |
+| A free-mail sender offers a job ("recruitment opportunity", "talent partner", "send your CV" …): a recruiter writes from the agency's or employer's own domain | Medium | T1684.001, T1566 |
 
 ### Message structure
 
@@ -400,8 +400,8 @@ These need network access and, for VirusTotal and AbuseIPDB, an API key.
 | RDAP: such a domain is under 90 days old | Low | T1583.001 |
 | AbuseIPDB: the sending IP has an abuse confidence of 75% or more | High | none |
 | AbuseIPDB: 25% to 74% | Medium | none |
-| DNS: the sender's domain does not exist (the resolver answers NXDOMAIN) | Medium | T1656 |
-| DNS: the sender's domain has neither an MX nor an A record, so it cannot receive a reply | Low | T1656 |
+| DNS: the sender's domain does not exist (the resolver answers NXDOMAIN) | Medium | T1684.001 |
+| DNS: the sender's domain has neither an MX nor an A record, so it cannot receive a reply | Low | T1684.001 |
 
 RDAP also says who holds the originating IP: its network, holder and country, such as
 "Oracle Corporation, US, network 192.29.0.0/16". The reports show it beside the

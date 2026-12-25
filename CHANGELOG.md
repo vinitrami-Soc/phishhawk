@@ -20,6 +20,14 @@ the JSON and STIX output are the public interface.
 
 ### Changed
 
+- ATT&CK mapping moved to Enterprise release 20. MITRE revoked T1656
+  Impersonation in April 2026 in favour of **T1684.001** and replaced the
+  Defense Evasion tactic with **Stealth** and **Defense Impairment**; every
+  report, STIX and MISP export and `phishhawk techniques` still used the old
+  ones. A rule or dashboard that matches `T1656` in PhishHawk's output needs
+  the new ID. `python tools/check_attack.py` compares the mapping with
+  MITRE's current release, so the next change is one command to find.
+
 - The Help page's title, in the browser tab and for search engines, is
   "How to check an email for phishing (.eml) · PhishHawk" instead of
   "Help · PhishHawk": the page answers that search, and the title now says

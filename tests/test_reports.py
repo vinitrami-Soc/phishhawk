@@ -70,7 +70,7 @@ def test_colour_codes_never_break_column_alignment():
 def test_json_is_complete_and_serialisable(phish):
     payload = json.loads(json.dumps(to_dict(phish)))
     assert payload["verdict"] == "LIKELY PHISHING"
-    assert {row["id"] for row in payload["techniques"]} >= {"T1566.002", "T1656"}
+    assert {row["id"] for row in payload["techniques"]} >= {"T1566.002", "T1684.001"}
     assert payload["iocs"] and payload["recommendations"]
     assert payload["urls"][0]["defanged"].startswith("hxxp")
 
@@ -351,11 +351,11 @@ def test_html_attack_groups_techniques_by_tactic(bec):
 
     page = html.render([bec])
     panel = _panel_of(page, "MITRE ATT&amp;CK")
-    assert len(ENTERPRISE_TACTICS) == 14 and set(TACTIC_ORDER) <= set(ENTERPRISE_TACTICS)
+    assert len(ENTERPRISE_TACTICS) == 15 and set(TACTIC_ORDER) <= set(ENTERPRISE_TACTICS)
     strip = _between(panel, '<ol class="tactics"', "</ol>")
     assert all(html.escape(t) in strip for t in ENTERPRISE_TACTICS)
     assert strip.count("not assessed") == len(ENTERPRISE_TACTICS) - len(TACTIC_ORDER)
-    assert "<h3>Defense Evasion</h3>" in panel and "<h3>Persistence</h3>" not in panel
+    assert "<h3>Stealth</h3>" in panel and "<h3>Persistence</h3>" not in panel
     assert "(opens in a new tab)" in panel and "<table" not in panel
 
 

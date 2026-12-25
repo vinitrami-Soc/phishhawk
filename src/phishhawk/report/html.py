@@ -476,7 +476,7 @@ a[download]{display:inline-block;padding:4px 0}
 .sevbar .s-low{background:var(--fill-low);color:var(--on-low)}
 
 /* ATT&CK: where in an intrusion the evidence sits */
-.tactics{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 0 14px;padding:0;
+.tactics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0 0 14px;padding:0;
   list-style:none}
 .tactics li{position:relative;padding:10px 12px;border-radius:var(--r-sm);background:var(--ground);
   border:1px solid var(--line);min-width:0}
@@ -646,7 +646,7 @@ footer b{color:var(--ink-2);font-weight:600}
   .notes li,.shown{font-size:10.5px}
   .sevbar{margin-bottom:10px}
   .sevbar span{height:26px}
-  .tactics{grid-template-columns:repeat(7,minmax(0,1fr));margin-bottom:10px}
+  .tactics{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:10px}
   .tactics li{padding:7px 9px}
   .badge{padding:2px 8px 2px 7px;font-size:10px}
   .chip{font-size:10.5px;padding:1px 7px;margin-bottom:3px}

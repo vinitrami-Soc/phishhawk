@@ -736,7 +736,7 @@ An analysis summary looks like this:
   "created_at": "2026-10-07T09:12:04+00:00",
   "providers": [], "lookups": [],
   "techniques": ["T1027", "T1027.006", "T1036", "T1036.007", "T1036.008", "T1204.002", "T1566",
-                 "T1566.001", "T1583.001", "T1598.002", "T1598.003", "T1656"],
+                 "T1566.001", "T1583.001", "T1598.002", "T1598.003", "T1684.001"],
   "hold": false, "tier1_deleted_at": null,
   "files": [
     {"name": "phishhawk-report-372d0d6e533b-20261007.json", "kind": "json", "type": "JSON report",
