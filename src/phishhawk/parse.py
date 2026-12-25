@@ -212,23 +212,29 @@ def _parseaddr(value: str) -> tuple[str, str]:
 
 def _sender(msg: Message) -> tuple[str, str, bool]:
     """(name, address, broken) from the From line. The mail library rewrites a
-    line it cannot follow and can lose the address in it, so a broken one is
-    read as it was sent."""
+    line it cannot follow, differently in each Python release, and can drop
+    the real address or keep a decoy: "a@b.example<x@evil.top>". So the
+    address is read from the line as it was sent."""
     value = header(msg, "From")
-    name, address = _strict_address(value)
-    if address:
+    name = _strict_address(value)[0]
+    sent = _ends(next((str(v) for k, v in msg.raw_items() if k.lower() == "from"), ""))
+    address = _strict_address(sent)[1]
+    shown = _BRACKETED_RE.findall(sent)
+    if "@" in address and (not shown or shown[-1].lower() == address.rstrip(".").lower()):
         return name, address, False
     try:
-        sent = next((str(v) for k, v in msg.raw_items() if k.lower() == "from"), "")
-        sent = str(email.header.make_header(email.header.decode_header(sent[:MAX_ADDRESS_LINE])))
+        decoded = str(email.header.make_header(email.header.decode_header(sent)))
     except (LookupError, ValueError, email.errors.HeaderParseError):
-        sent = value
-    loose, address = _loose_address(sent)
-    address = address or _loose_address(value)[1]
-    # Several authors are legal, if rare; the first can still be a decoy, so the address stays the one above.
-    several = _getaddresses(sent) if sent.count(":") <= MAX_ADDRESS_COLONS else []
-    legal = len(several) > 1 and all(EMAIL_RE.fullmatch(each) for _, each in several)
-    return name or loose, address, bool(address) and not legal
+        decoded = value
+    name = name or _loose_address(decoded)[0]
+    for line in (sent, decoded, value):
+        found = _loose_address(line)[1]
+        if found:
+            # Several authors are legal, if rare; the first can still be a decoy, so the last one counts.
+            several = _getaddresses(sent) if sent.count(":") <= MAX_ADDRESS_COLONS else []
+            legal = len(several) > 1 and all(EMAIL_RE.fullmatch(each) for _, each in several)
+            return name, found, not legal
+    return name, address, False  # "root", or no address at all
 
 
 # Long enough for any real name and address; a line is attacker-controlled.
@@ -236,13 +242,19 @@ MAX_ADDRESS_LINE = 2000
 _BRACKETED_RE = re.compile(r"<\s{0,20}([^<>\s]{1,320}@[^<>\s]{1,255}?)\.?\s{0,20}>")
 
 
+def _ends(value: str) -> str:
+    """Both ends of a very long line: the name is at the start, the address at the end."""
+    half = MAX_ADDRESS_LINE // 2
+    value = " ".join(value.split())
+    return value if len(value) <= MAX_ADDRESS_LINE else value[:half] + value[-half:]
+
+
 def _loose_address(value: str) -> tuple[str, str]:
     """(name, address) as a mail client shows them, from a line the strict
     grammar rejects: "PayPal, Service <x@evil.top>" is two addresses to a
     parser and one sender to a reader. The last address in brackets counts:
     what comes before it is the name, however it is dressed up."""
-    if len(value) > MAX_ADDRESS_LINE:
-        value = value[:MAX_ADDRESS_LINE // 2] + value[-MAX_ADDRESS_LINE // 2:]
+    value = _ends(value)
     bracketed = _BRACKETED_RE.findall(value)
     plain = EMAIL_RE.findall(value) if not bracketed else []
     address = bracketed[-1] if bracketed else plain[-1] if plain else ""

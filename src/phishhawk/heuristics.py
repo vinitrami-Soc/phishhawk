@@ -290,7 +290,7 @@ def _sender(a: Analysis) -> None:
     # shown in the report but not scored.
 
     if a.__dict__.get("_broken_from"):
-        # 513 of 2,500 tuning phish and none of 2,625 legitimate emails
+        # 526 of 2,500 tuning phish and none of 2,625 legitimate emails
         a.add_signal("medium", "From line breaks the address format, so strict mail filters read no sender in it "
                                "(%s)" % defang_host(a.from_address[:80]), ("T1036", "T1684.001"))
     quoted = a.__dict__.get("_quoted_from")
