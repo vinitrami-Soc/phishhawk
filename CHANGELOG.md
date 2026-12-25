@@ -36,6 +36,17 @@ the JSON and STIX output are the public interface.
 
 ### Fixed
 
+- **A comma in the From line no longer hides the sender.** For
+  `PayPal, Service <x@evil.top>` Python's strict address parser answers "no
+  address", and every sender check was skipped without a word: lookalikes,
+  brand names, Reply-To, the block list, domain age and the sender's
+  indicators. 438 of the 2,500 tuning phishing emails are written this way,
+  and none of the 2,625 legitimate ones. The address a mail client shows is
+  now read, also from half-closed quotes, `<>` decoys and trailing junk, and
+  the broken line is a medium signal of its own. On the tuning set 58.9% are
+  called likely phishing instead of 47.8%, and no legitimate verdict changed.
+- Invisible characters count in the display name as they do in the subject,
+  and the joiners inside one emoji or a Persian word no longer count.
 - `docs/api/openapi.json` marks uploads `"format": "binary"` beside their
   `contentMediaType`, and the document no longer depends on which FastAPI
   release is installed. FastAPI 0.165.1 began writing the mark and earlier

@@ -124,6 +124,7 @@ attacker who registers a lookalike domain can pass SPF, DKIM and DMARC.
 | Reply-To domain differs from the From domain | High; Medium on mailing-list mail | T1684.001 |
 | Reply-To goes to the mailing list the message came through | Low | none |
 | Display name claims a brand (`Microsoft Account Team`) the domain does not back up. A brand's name on a country domain (`paypal.de`, `amazon.co.jp`, `lidl.fr`) counts as its own, except on a TLD sold as a generic one (`.co`, `.io`) or a high-abuse one | High | T1684.001 |
+| The From line breaks the address format (`PayPal, Service <x@evil.top>`: an unquoted comma makes it two addresses), so a strict parser reads no sender. PhishHawk reads the address a mail client shows and runs every sender check on it. 438 of 2,500 tuning phish do this, none of 2,625 legitimate emails | Medium | T1036, T1684.001 |
 | The From address is a whole address in quotes with no domain of its own (`<"service@adac.de">`), which a mail client shows but no server checked, or a quoted address in front of the real domain (`"billing@bank.example"@evil.top`) | High | T1684.001, T1036 |
 | The sender's address is on free web hosting (`no-reply@x.firebaseapp.com`), where anyone can pick the name | Medium | T1585.002 |
 | Display name shows a different email address | Medium | T1684.001 |
@@ -137,7 +138,7 @@ attacker who registers a lookalike domain can pass SPF, DKIM and DMARC.
 | Display name mixes alphabets inside a word (Latin with Cyrillic, Greek, Armenian or Cherokee look-alikes). A word in another alphabet with one stray Latin letter (a Russian name typed with one key on the wrong layout) is a typo, not a disguise, and is not flagged | High | T1036 |
 | Subject mixes alphabets inside a word | Medium | T1036 |
 | Subject written in styled Unicode letters (`𝐔𝐫𝐠𝐞𝐧𝐭`, `Ｖｅｒｉｆｙ`), which keyword filters do not read as text | Medium | T1027 |
-| Two or more invisible characters inside the subject. A soft hyphen only counts inside a word (`Pay\u00adPal`): one also turns up when a subject in another charset is decoded as Latin-1 | Medium | T1027 |
+| Two or more invisible characters inside the subject or the display name; the joiners inside one emoji or a Persian or Hindi word do not count. A soft hyphen only counts inside a word (`Pay\u00adPal`): one also turns up when a subject in another charset is decoded as Latin-1 | Medium | T1027 |
 
 Brand matching ignores punctuation, spaces and case, so `Trust-Wallet`,
 `Trust Wallet` and `TRUSTWALLET` all match `trustwallet`.

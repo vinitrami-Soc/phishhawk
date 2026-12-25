@@ -187,18 +187,63 @@ def mime_depth(msg: Message) -> int:
 MAX_ADDRESS_COLONS = 100  # email.utils recurses once per ':'; real address headers hold a handful
 
 
-def _parseaddr(value: str) -> tuple[str, str]:
-    """email.utils.parseaddr, which recursed once per ':' in the value: a
-    From: header with a few thousand colons raised RecursionError."""
-    if (value or "").count(":") <= MAX_ADDRESS_COLONS:
-        try:
-            return email.utils.parseaddr(value)
-        except (RecursionError, ValueError):
-            pass
-    match = EMAIL_RE.search(value or "")
-    if not match:
+def _strict_address(value: str) -> tuple[str, str]:
+    """email.utils.parseaddr, which answers ("", "") for a line that breaks
+    the grammar. It recursed once per ':' in the value: a From: header with a
+    few thousand colons raised RecursionError."""
+    if value.count(":") > MAX_ADDRESS_COLONS:
         return "", ""
-    return " ".join(value[:match.start()].replace("<", " ").replace('"', " ").split())[:200], match.group(0)
+    try:
+        name, address = email.utils.parseaddr(value)
+    except (RecursionError, ValueError):
+        return "", ""
+    # An unclosed quote leaves "x@evil.top>," as the address, and Python before
+    # the strict grammar read "PayPal, Service <x@evil.top>" as "PayPal".
+    if ("@" in value and "@" not in address) or re.search(r"[<>,;\s]", address.rpartition("@")[2]):
+        return "", ""
+    return name, address
+
+
+def _parseaddr(value: str) -> tuple[str, str]:
+    strict = _strict_address(value)
+    return strict if strict != ("", "") else _loose_address(value)
+
+
+def _sender(msg: Message) -> tuple[str, str, bool]:
+    """(name, address, broken) from the From line. The mail library rewrites a
+    line it cannot follow and can lose the address in it, so a broken one is
+    read as it was sent."""
+    value = header(msg, "From")
+    name, address = _strict_address(value)
+    if address:
+        return name, address, False
+    try:
+        sent = next((str(v) for k, v in msg.raw_items() if k.lower() == "from"), "")
+        sent = str(email.header.make_header(email.header.decode_header(sent[:MAX_ADDRESS_LINE])))
+    except (LookupError, ValueError, email.errors.HeaderParseError):
+        sent = value
+    loose, address = _loose_address(sent)
+    address = address or _loose_address(value)[1]
+    return name or loose, address, bool(address)
+
+
+# Long enough for any real name and address; a line is attacker-controlled.
+MAX_ADDRESS_LINE = 2000
+_BRACKETED_RE = re.compile(r"<\s{0,20}([^<>\s]{1,320}@[^<>\s]{1,255}?)\.?\s{0,20}>")
+
+
+def _loose_address(value: str) -> tuple[str, str]:
+    """(name, address) as a mail client shows them, from a line the strict
+    grammar rejects: "PayPal, Service <x@evil.top>" is two addresses to a
+    parser and one sender to a reader. The last address in brackets counts:
+    what comes before it is the name, however it is dressed up."""
+    if len(value) > MAX_ADDRESS_LINE:
+        value = value[:MAX_ADDRESS_LINE // 2] + value[-MAX_ADDRESS_LINE // 2:]
+    bracketed = _BRACKETED_RE.findall(value)
+    plain = EMAIL_RE.findall(value) if not bracketed else []
+    address = bracketed[-1] if bracketed else plain[-1] if plain else ""
+    name = value.split("<", 1)[0] if "<" in value or not plain else value[:value.index(plain[0])]
+    return " ".join(name.replace('"', " ").split()).strip(" ,;_")[:200], address
 
 
 def _getaddresses(value: str) -> list[tuple[str, str]]:
@@ -289,7 +334,7 @@ def _unwrap(msg: Message, analysis: Analysis) -> tuple[Message, list[Message]]:
         attached = _attached_messages(msg)
         if not attached:
             break
-        display, address = _parseaddr(header(msg, "From"))
+        display, address, _ = _sender(msg)
         layers.append({"from": address.lower(), "display": display,
                        "subject": header(msg, "Subject"), "date": header(msg, "Date"),
                        "attached_messages": len(attached)})
@@ -576,10 +621,12 @@ def _read_headers(msg: Message, analysis: Analysis, trusted_authserv: tuple[str,
     analysis.message_id = header(msg, "Message-ID")
     analysis.to = header(msg, "To")
 
-    display, address = _parseaddr(header(msg, "From"))
+    display, address, broken = _sender(msg)
     analysis.from_display = display
     analysis.from_address = address.strip("\"' ").lower()
     analysis.from_domain = domain_of_address(address)
+    if broken:
+        analysis.__dict__["_broken_from"] = True
     # <"service@adac.de"> is one quoted local part with no domain at all, and
     # "a@b.de"@evil.top sends from evil.top: both show a mail client an
     # address no server ever checked.

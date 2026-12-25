@@ -234,10 +234,11 @@ def _subject_tricks(a: Analysis) -> None:
                                "read as text" % reading_text(subject)[:40], ("T1027",))
     # A soft hyphen also turns up when a subject in another charset is decoded
     # as Latin-1, so it only counts inside an ASCII word ("Pa\u00adyPal").
-    invisible = len(_ZERO_WIDTH_RE.findall(subject)) + len(_SOFT_HYPHEN_IN_WORD_RE.findall(subject))
-    if invisible >= 2:
-        a.add_signal("medium", "%d invisible characters inside the subject ('%s') to break up words for filters"
-                     % (invisible, reading_text(subject)[:40]), ("T1027",))
+    for where, text in (("subject", subject), ("display name", a.from_display or "")):
+        invisible = len(_ZERO_WIDTH_RE.findall(text)) + len(_SOFT_HYPHEN_IN_WORD_RE.findall(text))
+        if invisible >= 2:
+            a.add_signal("medium", "%d invisible characters inside the %s ('%s') to break up words for filters"
+                         % (invisible, where, reading_text(text)[:40]), ("T1027",))
     for where, text in (("subject", subject), ("display name", a.from_display or "")):
         for word in _DISGUISE_RE.findall(text[:300]):
             brand = _disguised_brand(word)
@@ -285,6 +286,10 @@ def _sender(a: Analysis) -> None:
     # (on the tuning sets: 59% of legitimate mail, 16% of phishing), so it is
     # shown in the report but not scored.
 
+    if a.__dict__.get("_broken_from"):
+        # 438 of 2,500 tuning phish and none of 2,625 legitimate emails
+        a.add_signal("medium", "From line breaks the address format, so strict mail filters read no sender in it "
+                               "(%s)" % defang_host(a.from_address[:80]), ("T1036", "T1684.001"))
     quoted = a.__dict__.get("_quoted_from")
     if quoted:
         shown, real = quoted
@@ -766,7 +771,10 @@ _EMAIL_GREETING_RE = re.compile(
 
 
 _INVISIBLE_RE = re.compile("[\u200b-\u200f\u2060-\u2064\ufeff\u00ad\u034f\u180e]")
-_ZERO_WIDTH_RE = re.compile("[\u200b-\u200f\u2060-\u2064\ufeff\u034f\u180e]")
+# The two joiners hold one emoji together and shape Persian and Hindi words, so
+# they count only after a plain character.
+_ZERO_WIDTH_RE = re.compile("[\u200b\u200e\u200f\u2060-\u2064\ufeff\u034f\u180e]"
+                            "|(?<=[ -~\u200c\u200d])[\u200c\u200d]")
 _SOFT_HYPHEN_IN_WORD_RE = re.compile("(?<=[A-Za-z])\u00ad+(?=[A-Za-z])")
 
 
