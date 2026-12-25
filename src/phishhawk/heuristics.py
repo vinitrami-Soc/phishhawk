@@ -9,11 +9,13 @@ import re
 import unicodedata
 from urllib.parse import urlsplit
 
+from .access import consent, device_code, pasted_command
 from .extract import (
     DANGEROUS_TYPES,
     DOMAINISH_RE,
     EMAIL_RE,
     EXPECTED_TYPES,
+    SIGN_IN,
     TYPE_DESCRIPTIONS,
     defang_host,
     defang_url,
@@ -54,7 +56,8 @@ def analyse(analysis: Analysis) -> Analysis:
     for check, family in ((_block_list, "policy"), (_authentication, "auth"), (_sender, "sender"),
                           (_lookalikes, "sender"), (_urls, "link"), (_attachments, "attachment"),
                           (_calendar, "attachment"), (_body, "evasion"), (_structure, "evasion"),
-                          (_language, "content"), (_qr_codes, "link"), (_yara, "policy")):
+                          (_language, "content"), (_qr_codes, "link"), (_access, "access"),
+                          (_yara, "policy")):
         _family(analysis, family)
         check(analysis)
     _family(analysis, "")
@@ -123,7 +126,7 @@ def _spoofed_brand_sender(a: Analysis) -> None:
     if dkim != "pass" and dmarc in ("fail", "none", "") and (dkim or dmarc):
         a.add_signal("high", "sender address uses %s, but the message is not authenticated for it "
                              "(DKIM %s, DMARC %s): the From line is probably forged"
-                     % (defang_host(base), dkim or "missing", dmarc or "missing"), ("T1656", "T1036"))
+                     % (defang_host(base), dkim or "missing", dmarc or "missing"), ("T1684.001", "T1036"))
 
 
 def _brand_claimed(display: str, from_domain: str) -> str:
@@ -234,16 +237,17 @@ def _subject_tricks(a: Analysis) -> None:
                                "read as text" % reading_text(subject)[:40], ("T1027",))
     # A soft hyphen also turns up when a subject in another charset is decoded
     # as Latin-1, so it only counts inside an ASCII word ("Pa\u00adyPal").
-    invisible = len(_ZERO_WIDTH_RE.findall(subject)) + len(_SOFT_HYPHEN_IN_WORD_RE.findall(subject))
-    if invisible >= 2:
-        a.add_signal("medium", "%d invisible characters inside the subject ('%s') to break up words for filters"
-                     % (invisible, reading_text(subject)[:40]), ("T1027",))
+    for where, text in (("subject", subject), ("display name", a.from_display or "")):
+        invisible = len(_ZERO_WIDTH_RE.findall(text)) + len(_SOFT_HYPHEN_IN_WORD_RE.findall(text))
+        if invisible >= 2:
+            a.add_signal("medium", "%d invisible characters inside the %s ('%s') to break up words for filters"
+                         % (invisible, where, reading_text(text)[:40]), ("T1027",))
     for where, text in (("subject", subject), ("display name", a.from_display or "")):
         for word in _DISGUISE_RE.findall(text[:300]):
             brand = _disguised_brand(word)
             if brand and not a.is_trusted_domain(a.from_domain):
                 a.add_signal("high", "%s spells '%s' as '%s' with look-alike characters" % (where, brand, word),
-                             ("T1036", "T1656"))
+                             ("T1036", "T1684.001"))
                 break
 
 
@@ -277,7 +281,7 @@ def _sender(a: Analysis) -> None:
         else:
             a.add_signal("medium" if a.mailing_list else "high",
                          "Reply-To domain (%s) differs from From domain (%s)"
-                         % (defang_host(a.reply_to_domain), defang_host(a.from_domain)), ("T1656",))
+                         % (defang_host(a.reply_to_domain), defang_host(a.from_domain)), ("T1684.001",))
     _family(a, "auth")  # judged from the authentication results
     _spoofed_brand_sender(a)
     _family(a, "sender")
@@ -285,17 +289,21 @@ def _sender(a: Analysis) -> None:
     # (on the tuning sets: 59% of legitimate mail, 16% of phishing), so it is
     # shown in the report but not scored.
 
+    if a.__dict__.get("_broken_from"):
+        # 526 of 2,500 tuning phish and none of 2,625 legitimate emails
+        a.add_signal("medium", "From line breaks the address format, so strict mail filters read no sender in it "
+                               "(%s)" % defang_host(a.from_address[:80]), ("T1036", "T1684.001"))
     quoted = a.__dict__.get("_quoted_from")
     if quoted:
         shown, real = quoted
         if real:
             a.add_signal("high", "From address hides its real domain %s behind a quoted address (%s)"
-                         % (defang_host(real), defang_host(shown)), ("T1656", "T1036"))
+                         % (defang_host(real), defang_host(shown)), ("T1684.001", "T1036"))
         else:
             a.add_signal("high", "From address is a quoted name (%s) with no domain of its own: a mail client "
                                  "shows %s, but no server checked it" % (defang_host(shown),
                                                                          defang_host(domain_of_address(shown))),
-                         ("T1656", "T1036"))
+                         ("T1684.001", "T1036"))
     if a.from_domain and ("." + a.from_domain).endswith(FREE_HOSTING):
         a.add_signal("medium", "sender address is on free web hosting (%s), where anyone can pick the name"
                      % defang_host(a.from_domain), ("T1585.002",))
@@ -303,13 +311,13 @@ def _sender(a: Analysis) -> None:
     brand = _brand_claimed(a.from_display, a.from_domain)
     if brand:
         a.add_signal("high", "display name claims '%s' but the domain is %s"
-                     % (brand, defang_host(a.from_domain)), ("T1656",))
+                     % (brand, defang_host(a.from_domain)), ("T1684.001",))
     else:
         disguised = _brand_claimed(_skeleton(a.from_display), a.from_domain)
         if disguised:
             brand = disguised
             a.add_signal("high", "display name imitates '%s' with look-alike characters (%s), and the domain is %s"
-                         % (disguised, a.from_display[:40], defang_host(a.from_domain)), ("T1656", "T1036"))
+                         % (disguised, a.from_display[:40], defang_host(a.from_domain)), ("T1684.001", "T1036"))
     mixed = _mixed_script_words(a.from_display)
     if mixed:
         a.add_signal("high", "display name mixes alphabets inside a word (%s): look-alike letters"
@@ -324,31 +332,31 @@ def _sender(a: Analysis) -> None:
     shown = EMAIL_RE.search(a.from_display or "")
     if shown and shown.group(0).lower() != a.from_address:
         a.add_signal("medium", "display name shows a different address (%s)"
-                     % defang_host(shown.group(0).lower()), ("T1656",))
+                     % defang_host(shown.group(0).lower()), ("T1684.001",))
 
     base = registrable_domain(a.from_domain)
     display_tokens = set(re.split(r"[^a-z0-9]+", (a.from_display or "").lower()))
     if base in FREEMAIL and (display_tokens & ORG_WORDS or display_tokens & set(BRANDS)):
         a.add_signal("medium", "display name '%s' reads as an organisation but the address is free-mail (%s)"
-                     % (a.from_display[:40], base), ("T1656", "T1585.002"))
+                     % (a.from_display[:40], base), ("T1684.001", "T1585.002"))
 
     subject_brand = _subject_brand(a)
     if subject_brand and subject_brand != brand:
         credential_ask = _lure_hits(a).get("credential") or _lure_hits(a).get("foreign-language")
         severity = "high" if credential_ask and a.urls else "medium"
         a.add_signal(severity, "subject poses as a %s notice, but neither the sender nor any link is %s"
-                     % (subject_brand, subject_brand), ("T1656",))
+                     % (subject_brand, subject_brand), ("T1684.001",))
 
     original = a.forwarded_from
     if original:
         claimed = _brand_claimed(original["display"], original["domain"])
         if claimed:
             a.add_signal("high", "forwarded original: display name claims '%s' but the address is %s"
-                         % (claimed, defang_host(original["address"])), ("T1656",))
+                         % (claimed, defang_host(original["address"])), ("T1684.001",))
         tokens = set(re.split(r"[^a-z0-9]+", original["display"].lower()))
         if registrable_domain(original["domain"]) in FREEMAIL and tokens & (ORG_WORDS | set(BRANDS)):
             a.add_signal("medium", "forwarded original: '%s' writes from free-mail (%s)"
-                         % (original["display"][:40], registrable_domain(original["domain"])), ("T1656",))
+                         % (original["display"][:40], registrable_domain(original["domain"])), ("T1684.001",))
 
 
 def _lookalikes(a: Analysis) -> None:
@@ -381,7 +389,7 @@ def _lookalikes(a: Analysis) -> None:
                 severity = "high"
             else:
                 severity = "medium"
-            techniques = ("T1583.001", "T1656") + (("T1036",) if hit.method == "homoglyph" else ())
+            techniques = ("T1583.001", "T1684.001") + (("T1036",) if hit.method == "homoglyph" else ())
             whose = "YOUR domain " if own else ""
             a.add_signal(severity, "%s domain %s is a %s lookalike of %s%s"
                          % (where, defang_host(hit.domain), hit.method, whose,
@@ -502,10 +510,13 @@ def _urls(a: Analysis) -> None:
         if ioc.redirect_to:
             target = host_of(ioc.redirect_to)
             ioc.notes.append("%s redirects to %s" % (ioc.wrapped_by, defang_host(target)))
-            if not a.is_trusted_domain(target):
+            sign_in = ioc.wrapped_by.endswith(SIGN_IN)
+            # "Sign in with Microsoft" that returns to the sender's own site is how sign-in works.
+            own_app = sign_in and registrable_domain(target) == registrable_domain(a.from_domain)
+            if not a.is_trusted_domain(target) and not own_app:
                 ioc.flagged = True
                 a.add_signal("medium", "%s hides the real destination: %s"
-                             % (ioc.wrapped_by, defang_host(target)), ("T1608.005",))
+                             % (ioc.wrapped_by, defang_host(target)), ("T1608.005",), "access" if sign_in else "")
         kind = hosting_kind(ioc.url)
         if clicked and stored_web_page(ioc.url):
             ioc.notes.append("a web page kept on cloud storage")
@@ -681,6 +692,11 @@ def _html_attachment(a: Analysis, f) -> None:
         f.notes.append("HTML smuggling code: %s" % ", ".join(html["smuggling"][:4]))
         f.flagged = True
         a.add_signal("high", "HTML smuggling code in %s" % f.filename, ("T1027.006",))
+    if html.get("paste_trap"):
+        f.notes.append("tells the reader to paste a command: %s" % html["paste_trap"])
+        f.flagged = True
+        a.add_signal("high", "HTML attachment %s asks the reader to paste a command and run it (ClickFix)"
+                     % f.filename, ("T1204.004",), "access")
     for redirect in html["redirects"][:1]:
         f.notes.append("redirects the browser to %s" % defang_url(redirect))
         a.add_signal("medium", "HTML attachment %s redirects to %s" % (f.filename, defang_url(redirect)),
@@ -710,7 +726,8 @@ def _calendar(a: Analysis) -> None:
                          ("T1566.002",))
         if organizer and from_base and organizer != from_base and organizer not in a.list_domains:
             a.add_signal("medium", "calendar organiser %s is not the sender %s"
-                         % (defang_host(invite.get("organizer", "")[:80]), defang_host(a.from_domain)), ("T1656",))
+                         % (defang_host(invite.get("organizer", "")[:80]), defang_host(a.from_domain)),
+                         ("T1684.001",))
 
 
 def _body(a: Analysis) -> None:
@@ -765,7 +782,10 @@ _EMAIL_GREETING_RE = re.compile(
 
 
 _INVISIBLE_RE = re.compile("[\u200b-\u200f\u2060-\u2064\ufeff\u00ad\u034f\u180e]")
-_ZERO_WIDTH_RE = re.compile("[\u200b-\u200f\u2060-\u2064\ufeff\u034f\u180e]")
+# The two joiners hold one emoji together and shape Persian and Hindi words, so
+# they count only after a plain character.
+_ZERO_WIDTH_RE = re.compile("[\u200b\u200e\u200f\u2060-\u2064\ufeff\u034f\u180e]"
+                            "|(?<=[ -~\u200c\u200d])[\u200c\u200d]")
 _SOFT_HYPHEN_IN_WORD_RE = re.compile("(?<=[A-Za-z])\u00ad+(?=[A-Za-z])")
 
 
@@ -810,7 +830,7 @@ def _language(a: Analysis) -> None:
     if hits.get("callback") and phones:
         severity = "high" if not a.urls or registrable_domain(a.from_domain) in FREEMAIL else "medium"
         a.add_signal(severity, "callback-phishing pattern: %s, and a number to call (%s)"
-                     % (hits["callback"][0], phones[0].strip()), ("T1566.004", "T1656"))
+                     % (hits["callback"][0], phones[0].strip()), ("T1566.004", "T1684.001"))
         for number in phones[:3]:
             number = " ".join(number.split())
             if number not in a.phones:
@@ -841,18 +861,18 @@ def _language(a: Analysis) -> None:
     money = hits.get("payment") or [p for p in hits.get("prize", []) if "gift card" in p]
     if money and registrable_domain(a.from_domain) in FREEMAIL and not a.urls:
         a.add_signal("medium", "free-mail sender asks for money (%s): business email compromise pattern"
-                     % money[0], ("T1656", "T1657"))
+                     % money[0], ("T1684.001", "T1657"))
     # Recruitment scam: a job offered from a personal free-mail address. A
     # recruiter writes from the agency's or the employer's own domain.
     if hits.get("job") and registrable_domain(a.from_domain) in FREEMAIL:
         a.add_signal("medium", "free-mail sender offers a job (%s): recruitment-scam pattern" % hits["job"][0],
-                     ("T1656", "T1566"))
+                     ("T1684.001", "T1566"))
     # BEC: a lookalike of your own domain asking for a payment or gift cards.
     own = next((hit for hit in a.lookalikes if hit.target in a.protected_domains
                 and hit.where in ("sender", "reply-to")), None)
     if money and own:
         a.add_signal("high", "business email compromise: %s, a lookalike of your domain %s, asks for money (%s)"
-                     % (defang_host(own.domain), defang_host(own.target), money[0]), ("T1656", "T1657"))
+                     % (defang_host(own.domain), defang_host(own.target), money[0]), ("T1684.001", "T1657"))
 
     spaced = _SPACED_LETTERS_RE.search(a.body_text)
     if spaced:
@@ -870,6 +890,53 @@ def _language(a: Analysis) -> None:
     recipients |= {m.lower() for m in _LOOSE_ADDRESS_RE.findall(a.to or "")}
     if any(address and address in (a.subject or "").lower() for address in recipients):
         a.add_signal("low", "recipient's address pasted into the subject (mail-merge lure)", ("T1566",))
+
+
+# ---------------------------------------------------------------------------
+# Access handed over by the reader: a code, an approval or a pasted command
+# ---------------------------------------------------------------------------
+
+def _listed(words: tuple[str, ...]) -> str:
+    return " and ".join(filter(None, (", ".join(words[:-1]), words[-1]))) if words else ""
+
+
+def _access(a: Analysis) -> None:
+    """The page is genuine, so nothing about the link gives these away; the
+    request does. Known brands ask too, so mail that is really theirs is one
+    step milder."""
+    text = reading_text("%s\n%s" % (a.subject, a.body_text))
+    genuine = a.is_trusted_domain(a.from_domain) and a.auth.get("dmarc") == "pass"
+    severity = "medium" if genuine else "high"
+    device = device_code(text, (ioc.url for ioc in a.urls))
+    if device:
+        host, slash, path = device.page.partition("/")
+        page = defang_host(host) + slash + path
+        if device.asked:
+            code = "the code %s" % device.code if device.code else "a code"
+            a.add_signal(severity, "device code request: asks the reader to enter %s at a real sign-in page (%s), "
+                                   "which signs the sender in as them" % (code, page), ("T1528", "T1566.002"))
+        else:
+            a.add_signal("low", "links to a device sign-in page (%s) without a code" % page, ("T1528",))
+    for ioc in a.urls:
+        app = consent(ioc.url)
+        if app is None or not (app.reach or app.admin or app.pasted_back):
+            continue
+        ioc.flagged = True
+        if app.pasted_back:
+            what = "sends the sign-in code to the reader's own computer, to be pasted back (ConsentFix)"
+        elif app.admin:
+            what = "asks an administrator to approve an app for the whole organisation"
+        else:
+            what = "asks the reader to approve an app that could reach %s" % _listed(app.reach)
+        a.add_signal(severity, "%s sign-in link %s, app ID %s" % (app.provider, what, app.app_id or "missing"),
+                     ("T1528", "T1566.002"))
+    pasted = pasted_command(text)
+    if pasted and pasted.steps:
+        a.add_signal(severity, "asks the reader to paste a command and run it (ClickFix): '%s'%s"
+                     % (pasted.steps, ", then '%s'" % pasted.command if pasted.command else ""), ("T1204.004",))
+    elif pasted:
+        a.add_signal("medium", "carries a command that downloads and runs code: '%s'" % pasted.command,
+                     ("T1204.004",))
 
 
 # ---------------------------------------------------------------------------
@@ -953,10 +1020,10 @@ def _enrichment_signals(a: Analysis) -> None:
         if info.get("status") != "ok" or domain != a.from_domain:
             continue
         if info.get("exists") is False:
-            a.add_signal("medium", "sender domain %s does not exist in DNS" % defang_host(domain), ("T1656",))
+            a.add_signal("medium", "sender domain %s does not exist in DNS" % defang_host(domain), ("T1684.001",))
         elif not info.get("mx") and not info.get("address"):
             a.add_signal("low", "sender domain %s has no mail server (no MX or A record)" % defang_host(domain),
-                         ("T1656",))
+                         ("T1684.001",))
     intel = a.ip_intel
     if intel and intel.get("status") == "ok":
         score = intel.get("score", 0)

@@ -18,6 +18,7 @@ from the code in `src/phishhawk/heuristics.py`, `lookalike.py` and `models.py`.
   - [Calendar invitations](#calendar-invitations)
   - [Hidden text and filter evasion](#hidden-text-and-filter-evasion)
   - [Body and language](#body-and-language)
+  - [Access handed over by the reader](#access-handed-over-by-the-reader)
   - [Money: wallets and business email compromise](#money-wallets-and-business-email-compromise)
   - [Message structure](#message-structure)
   - [Your own lists and rules](#your-own-lists-and-rules)
@@ -121,23 +122,24 @@ attacker who registers a lookalike domain can pass SPF, DKIM and DMARC.
 
 | Signal | Severity | ATT&CK |
 |---|---|---|
-| Reply-To domain differs from the From domain | High; Medium on mailing-list mail | T1656 |
+| Reply-To domain differs from the From domain | High; Medium on mailing-list mail | T1684.001 |
 | Reply-To goes to the mailing list the message came through | Low | none |
-| Display name claims a brand (`Microsoft Account Team`) the domain does not back up. A brand's name on a country domain (`paypal.de`, `amazon.co.jp`, `lidl.fr`) counts as its own, except on a TLD sold as a generic one (`.co`, `.io`) or a high-abuse one | High | T1656 |
-| The From address is a whole address in quotes with no domain of its own (`<"service@adac.de">`), which a mail client shows but no server checked, or a quoted address in front of the real domain (`"billing@bank.example"@evil.top`) | High | T1656, T1036 |
+| Display name claims a brand (`Microsoft Account Team`) the domain does not back up. A brand's name on a country domain (`paypal.de`, `amazon.co.jp`, `lidl.fr`) counts as its own, except on a TLD sold as a generic one (`.co`, `.io`) or a high-abuse one | High | T1684.001 |
+| The From line breaks the address format (`PayPal, Service <x@evil.top>`: an unquoted comma makes it two addresses), so a strict parser reads no sender. PhishHawk reads the address a mail client shows and runs every sender check on it. 526 of 2,500 tuning phish do this, none of 2,625 legitimate emails. A line that names several senders correctly is legal and not flagged | Medium | T1036, T1684.001 |
+| The From address is a whole address in quotes with no domain of its own (`<"service@adac.de">`), which a mail client shows but no server checked, or a quoted address in front of the real domain (`"billing@bank.example"@evil.top`) | High | T1684.001, T1036 |
 | The sender's address is on free web hosting (`no-reply@x.firebaseapp.com`), where anyone can pick the name | Medium | T1585.002 |
-| Display name shows a different email address | Medium | T1656 |
-| Display name reads as an organisation, address is free-mail (`HR Payroll <x@gmail.com>`) | Medium | T1656 |
-| Subject poses as a brand's notice, but neither the sender nor any link belongs to that brand | *varies*: High with a credential ask and links, else Medium | T1656 |
-| Forwarded original: display name claims a brand the address does not back up | High | T1656 |
-| Forwarded original: an organisation writes from free-mail | Medium | T1656 |
-| The From address uses a brand's domain, but DKIM does not pass and DMARC fails or is missing: the From line is probably forged | High | T1656, T1036 |
-| Display name imitates a brand with look-alike characters (`PayPaI`, `Amaz0n`, `Iedger`) and the domain is not the brand's | High | T1656, T1036 |
-| The subject or display name spells a brand with look-alike characters | High | T1036, T1656 |
+| Display name shows a different email address | Medium | T1684.001 |
+| Display name reads as an organisation, address is free-mail (`HR Payroll <x@gmail.com>`) | Medium | T1684.001 |
+| Subject poses as a brand's notice, but neither the sender nor any link belongs to that brand | *varies*: High with a credential ask and links, else Medium | T1684.001 |
+| Forwarded original: display name claims a brand the address does not back up | High | T1684.001 |
+| Forwarded original: an organisation writes from free-mail | Medium | T1684.001 |
+| The From address uses a brand's domain, but DKIM does not pass and DMARC fails or is missing: the From line is probably forged | High | T1684.001, T1036 |
+| Display name imitates a brand with look-alike characters (`PayPaI`, `Amaz0n`, `Iedger`) and the domain is not the brand's | High | T1684.001, T1036 |
+| The subject or display name spells a brand with look-alike characters | High | T1036, T1684.001 |
 | Display name mixes alphabets inside a word (Latin with Cyrillic, Greek, Armenian or Cherokee look-alikes). A word in another alphabet with one stray Latin letter (a Russian name typed with one key on the wrong layout) is a typo, not a disguise, and is not flagged | High | T1036 |
 | Subject mixes alphabets inside a word | Medium | T1036 |
 | Subject written in styled Unicode letters (`𝐔𝐫𝐠𝐞𝐧𝐭`, `Ｖｅｒｉｆｙ`), which keyword filters do not read as text | Medium | T1027 |
-| Two or more invisible characters inside the subject. A soft hyphen only counts inside a word (`Pay\u00adPal`): one also turns up when a subject in another charset is decoded as Latin-1 | Medium | T1027 |
+| Two or more invisible characters inside the subject or the display name; the joiners inside one emoji or a Persian or Hindi word do not count. A soft hyphen only counts inside a word (`Pay\u00adPal`): one also turns up when a subject in another charset is decoded as Latin-1 | Medium | T1027 |
 
 Brand matching ignores punctuation, spaces and case, so `Trust-Wallet`,
 `Trust Wallet` and `TRUSTWALLET` all match `trustwallet`.
@@ -164,7 +166,7 @@ is compared with 134 well-known brands and with your
 | **tld-swap** | `example.co` vs `example.com`, `slack.net` | Same name, different suffix. A brand's name under an established country domain (`yahoo.co.uk`, `santander.com.br`) is taken as the brand's own site | Medium, because organisations often own several TLDs of their name |
 
 Each lookalike raises a signal tagged T1583.001 (Acquire Infrastructure:
-Domains) and T1656 (Impersonation); homoglyphs are also tagged T1036
+Domains) and T1684.001 (Impersonation); homoglyphs are also tagged T1036
 (Masquerading). URLs on a lookalike host are marked as flagged in every report.
 
 ### Links
@@ -304,7 +306,7 @@ are analysed like any other.
 
 | Signal | Severity | ATT&CK |
 |---|---|---|
-| The invitation's organiser is not the sender | Medium | T1656 |
+| The invitation's organiser is not the sender | Medium | T1684.001 |
 | The invitation carries links | Low | T1566.002 |
 
 ### Hidden text and filter evasion
@@ -334,7 +336,7 @@ also with whitespace squeezed out so `v e r i f y` still matches.
 |---|---|---|
 | Advance-fee or extortion wording | High with 2+ phrases, else Medium | T1566 |
 | Credential, delivery, payment, prize or job wording, or Portuguese, Spanish, German or French lure wording | Medium with 2+ phrases, else Low | T1566 |
-| Callback phishing: a fake renewal or order plus a phone number | High with no links or from free-mail, else Medium | T1566.004, T1656 |
+| Callback phishing: a fake renewal or order plus a phone number | High with no links or from free-mail, else Medium | T1566.004, T1684.001 |
 | QR-code lure: "scan the code" plus an image | High with no links and an MFA or credential ask, else Medium | T1566.002 |
 | Greets the recipient by email address instead of by name | Low | T1566 |
 | Recipient's address pasted into the subject | Low | T1566 |
@@ -342,6 +344,26 @@ also with whitespace squeezed out so `v e r i f y` still matches.
 The lure categories are credentials, delivery, payment, prizes, advance fee,
 extortion, callback, QR code, crypto-wallet recovery, casino bonuses, job
 offers, and a foreign-language set.
+
+### Access handed over by the reader
+
+In these attacks every link can be genuine: the reader enters a code, approves
+an app or pastes a command, and no password is typed where a filter could see
+it. The request gives them away, so that is what is read. A message really from
+a known brand or your own domain (DMARC pass) gets Medium instead of High.
+
+| Signal | Severity | ATT&CK |
+|---|---|---|
+| Device code: a code to enter at a real device sign-in page (`microsoft.com/devicelogin`, `aka.ms/devicelogin`, `google.com/device`, `github.com/login/device`, AWS, Okta), which signs the sender in as the reader. The code is quoted, to match against the sign-in log | High | T1528, T1566.002 |
+| A link to such a page without a code | Low | T1528 |
+| App approval: a Microsoft, Google or GitHub link that asks for access to mail, files, chats, code and so on, or for an administrator's approval for the whole organisation. The app ID is quoted, to look up and remove | High | T1528, T1566.002 |
+| ConsentFix: a sign-in link that sends the code to the reader's own computer (`localhost`, `nativeclient`), to be pasted back to the sender | High | T1528, T1566.002 |
+| A sign-in page that sends the browser on to a stranger's site through `redirect_uri`, even when the sign-in fails. A sign-in that returns to the sender's own site is ordinary | Medium | T1608.005 |
+| ClickFix: steps to open Windows Run, a terminal or File Explorer and paste, in the message or an HTML attachment, or an attachment whose script puts a command that downloads and runs code on the clipboard | High | T1204.004 |
+| A command that downloads and runs code (`powershell … \| iex`, `mshta https:`, `curl … \| sh`), without steps to paste it | Medium | T1204.004 |
+
+When the lure page sits behind an ordinary link, the message itself shows none
+of this: the link checks are all there is to go on.
 
 ### Money: wallets and business email compromise
 
@@ -354,9 +376,9 @@ indicators.
 |---|---|---|
 | Asks for payment to a crypto wallet (extortion, fake investment) | High | T1657 |
 | A wallet address appears in the message | Low | T1657 |
-| A lookalike of **your** domain asks for money (invoice, wire, gift cards) | High | T1656, T1657 |
-| A free-mail sender asks for money | Medium | T1656, T1657 |
-| A free-mail sender offers a job ("recruitment opportunity", "talent partner", "send your CV" …): a recruiter writes from the agency's or employer's own domain | Medium | T1656, T1566 |
+| A lookalike of **your** domain asks for money (invoice, wire, gift cards) | High | T1684.001, T1657 |
+| A free-mail sender asks for money | Medium | T1684.001, T1657 |
+| A free-mail sender offers a job ("recruitment opportunity", "talent partner", "send your CV" …): a recruiter writes from the agency's or employer's own domain | Medium | T1684.001, T1566 |
 
 ### Message structure
 
@@ -400,8 +422,8 @@ These need network access and, for VirusTotal and AbuseIPDB, an API key.
 | RDAP: such a domain is under 90 days old | Low | T1583.001 |
 | AbuseIPDB: the sending IP has an abuse confidence of 75% or more | High | none |
 | AbuseIPDB: 25% to 74% | Medium | none |
-| DNS: the sender's domain does not exist (the resolver answers NXDOMAIN) | Medium | T1656 |
-| DNS: the sender's domain has neither an MX nor an A record, so it cannot receive a reply | Low | T1656 |
+| DNS: the sender's domain does not exist (the resolver answers NXDOMAIN) | Medium | T1684.001 |
+| DNS: the sender's domain has neither an MX nor an A record, so it cannot receive a reply | Low | T1684.001 |
 
 RDAP also says who holds the originating IP: its network, holder and country, such as
 "Oracle Corporation, US, network 192.29.0.0/16". The reports show it beside the

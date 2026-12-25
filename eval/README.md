@@ -51,6 +51,52 @@ Before 1.2.0, the first real-mail evaluation found a parse that took 60
 seconds, and 1.1.0 flagged 23.3% of everyday legitimate mail; see the sections
 further down.
 
+## Since 3.2 (not released yet)
+
+Two changes reach verdicts: the sender is read from a From line that breaks the
+address format (`PayPal, Service <x@evil.top>`), and the requests behind device
+code, app-consent and ClickFix phishing are read. Both were developed against
+the tuning sets only. The held-out sets were then scored, and scored again
+after each correction below; `main` was scored on the same machine:
+
+| Held-out set | Before (`main` at `b6ec22e`) | After |
+|---|---|---|
+| Real phishing 2022 to 2026 (5,714) | 81.4% flagged (4,654), 47.7% strict (2,727) | **82.5%** flagged (4,714), **59.1%** strict (3,376) |
+| Real phishing 2005 to 2007, Nazario (2,279) | 56.8% flagged (1,295), 29.8% strict (679) | 56.9% (1,296), 30.2% (688) |
+| Everyday legitimate mail, `easy_ham_2` (1,400) | 0.4% (6) | the same |
+| Spam-like legitimate mail, `hard_ham` half (125) | 13.6% (17) | the same |
+| Enron (4,279) | 0.2% (10) | the same |
+| Mail-library edge cases (136) and Outlook `.msg` files (5) | 8.8% (12), 0% | the same |
+| All held-out legitimate mail (5,945) | 0.8% (45) | the same |
+| Called likely phishing among those 5,945 | 6 | 6 |
+| Median time per message (700 tuning phish) | 6.4 ms | 6.7 ms |
+
+`main` calls 2,727 likely phishing here, 4 fewer than the 2,731 published for
+3.2.0, which were scored on another machine.
+
+- **The From line does nearly all of it.** 1,180 of the 5,714 held-out phishing
+  emails (20.7%) have an address in the From line that Python's strict parser
+  does not see, and so had no sender check at all. 638 emails moved from
+  suspicious to likely phishing and 60 are newly flagged; none dropped. No
+  message in the SpamAssassin or Enron sets is written this way.
+- **Two corrections, neither made to catch more.** The first scoring flagged a
+  mail library's test message with two senders in its From line. That is legal,
+  so it is no longer called broken. Then CI showed that Python 3.11 and 3.12
+  rewrite such lines differently from 3.13 and could keep a decoy address, so
+  the address is now read from the line as it was sent. Python 3.11 and 3.13
+  give the same verdict and score on all 2,500 tuning phish. In between, the
+  strict figure was 58.8%.
+- **No legitimate verdict differs from `main`'s**, held out or tuning.
+- **How many device-code, consent and ClickFix messages are caught is not
+  measured**: neither phishing corpus holds one. What is measured is that the
+  rules raise nothing on 8,570 legitimate emails, tuning and held out. That
+  mail is from 2000 to 2002 too, so run `run_eval.py --benign` on your own.
+
+| Tuning set (developed against) | Before | After |
+|---|---|---|
+| Real phishing 2022 to 2026, tuning part (2,500) | 82.3% flagged, 47.8% strict | 83.4% flagged, 59.1% strict |
+| Legitimate tuning mail (2,625) | 0.9% (23) | the same (23) |
+
 ## The 3.2 evaluation
 
 3.0 and 3.1 changed no signal or verdict rule, so the 2.2.0 numbers above held

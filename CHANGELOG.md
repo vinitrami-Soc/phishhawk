@@ -7,6 +7,22 @@ the JSON and STIX output are the public interface.
 
 ## [Unreleased]
 
+### Added
+
+- **Attacks where the link is real.** A message that asks the reader to enter
+  a device code at Microsoft's, Google's or GitHub's own page, to approve an
+  app that can read their mail and files, or to paste a command into Windows
+  Run or a terminal (ClickFix) scored 0: every link in it is genuine. The
+  request itself is now read, in the message and in HTML attachments, and
+  the code or app ID is quoted for the sign-in log. `redirect_uri` in a
+  sign-in link is followed and checked like any other link.
+- The next steps fit those attacks. They no longer send an analyst to
+  detonate a genuine Microsoft page in a sandbox, and say what a password
+  reset does not undo: sessions, registered devices, approved apps and a
+  command that already ran. The web app's plain-words view tells a person who
+  already did it what to do.
+- A new signal family, `access`, in the JSON report and its schema.
+
 ### Security
 
 - Minimum versions raised so pip can no longer keep or choose a release with
@@ -20,6 +36,21 @@ the JSON and STIX output are the public interface.
 
 ### Changed
 
+- The web app's analysis page answers first. The findings and, beside them,
+  the recommended actions come right after the verdict, the five most serious
+  findings before a "Show all"; "Was this verdict right?" is asked after the
+  evidence, and the report ID, SHA-256, submitter and limitations come last.
+  The first finding was 1,117 pixels down on a 900-pixel laptop screen and
+  1,573 on an 844-pixel phone; it is now on the first screen of both.
+
+- ATT&CK mapping moved to Enterprise release 20. MITRE revoked T1656
+  Impersonation in April 2026 in favour of **T1684.001** and replaced the
+  Defense Evasion tactic with **Stealth** and **Defense Impairment**; every
+  report, STIX and MISP export and `phishhawk techniques` still used the old
+  ones. A rule or dashboard that matches `T1656` in PhishHawk's output needs
+  the new ID. `python tools/check_attack.py` compares the mapping with
+  MITRE's current release, so the next change is one command to find.
+
 - The Help page's title, in the browser tab and for search engines, is
   "How to check an email for phishing (.eml) · PhishHawk" instead of
   "Help · PhishHawk": the page answers that search, and the title now says
@@ -28,6 +59,19 @@ the JSON and STIX output are the public interface.
 
 ### Fixed
 
+- **A comma in the From line no longer hides the sender.** For
+  `PayPal, Service <x@evil.top>` Python's strict address parser answers "no
+  address", and every sender check was skipped without a word: lookalikes,
+  brand names, Reply-To, the block list, domain age and the sender's
+  indicators. 526 of the 2,500 tuning phishing emails are written this way,
+  and none of the 2,625 legitimate ones. The address a mail client shows is
+  now read, also from half-closed quotes, `<>` decoys and trailing junk, and
+  the broken line is a medium signal of its own. Of the 5,714 held-out
+  phishing emails, 1,180 are written this way: 59.1% of the set is now called
+  likely phishing instead of 47.7%, and 82.5% flagged instead of 81.4%. No
+  verdict changed on the 5,945 held-out legitimate emails.
+- Invisible characters count in the display name as they do in the subject,
+  and the joiners inside one emoji or a Persian word no longer count.
 - `docs/api/openapi.json` marks uploads `"format": "binary"` beside their
   `contentMediaType`, and the document no longer depends on which FastAPI
   release is installed. FastAPI 0.165.1 began writing the mark and earlier

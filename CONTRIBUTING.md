@@ -54,7 +54,8 @@ The most useful details are:
      never produce a verdict by themselves.
 3. **Tag the ATT&CK technique** the signal is evidence of. If it is a technique
    PhishHawk does not list yet, add it to `TECHNIQUES` and `EVIDENCE` in
-   `src/phishhawk/attack.py`.
+   `src/phishhawk/attack.py`. `python tools/check_attack.py` compares both with
+   MITRE's current release.
 4. **Write the tests** in `tests/test_detection.py` (or the matching
    `test_*.py`). `build_eml()` from `tests/conftest.py` builds a message in a line:
 

@@ -331,6 +331,23 @@ def _on(host: str, domain: str) -> bool:
     return host == domain or host.endswith("." + domain)
 
 
+SIGN_IN = " sign-in"  # ends UrlIoc.wrapped_by when the wrapper is a sign-in page
+_OAUTH_PAGES = (  # where a person approves an app: (provider, host, path)
+    ("Microsoft", re.compile(r"login\.(?:microsoftonline\.(?:com|us)|microsoft\.com|windows\.net)"),
+     re.compile(r"/[^/]{1,80}/(?:oauth2/(?:v2\.0/)?authorize|(?:v2\.0/)?adminconsent)", re.I)),
+    ("Microsoft", re.compile(r"login\.live\.com"), re.compile(r"/oauth20_authorize\.srf", re.I)),
+    ("Google", re.compile(r"accounts\.google\.com"),
+     re.compile(r"/o/oauth2/(?:v2/)?auth(?:/[\w/]{0,60})?|/signin/oauth(?:/[\w/]{0,60})?", re.I)),
+    ("GitHub", re.compile(r"github\.com"), re.compile(r"/login/oauth/authorize", re.I)),
+)
+
+
+def oauth_provider(host: str, path: str) -> str:
+    """Whose app-approval page this is, or ""."""
+    return next((who for who, hosts, paths in _OAUTH_PAGES
+                 if hosts.fullmatch(host) and paths.fullmatch(path.rstrip("/"))), "")
+
+
 def unwrap_link(url: str) -> tuple[str, str, str] | None:
     """(inner URL, who wrapped it, kind) for a wrapped link, else None.
 
@@ -338,7 +355,9 @@ def unwrap_link(url: str) -> tuple[str, str, str] | None:
     Links, Proofpoint, Barracuda). The inner URL is what the sender sent.
     kind "redirect": an open redirector on a trusted domain (Google AMP,
     Bing, Facebook, YouTube, LinkedIn), a favourite way to borrow a
-    reputable domain for a malicious link.
+    reputable domain for a malicious link; also the sign-in page of
+    Microsoft, Google or GitHub, which sends the browser on to the app's
+    redirect_uri, even when the sign-in fails.
     """
     try:
         parts = urlsplit(url)
@@ -384,6 +403,10 @@ def unwrap_link(url: str) -> tuple[str, str, str] | None:
         inner, who, kind = first("q"), "YouTube redirect", "redirect"
     elif _on(host, "linkedin.com") and path.startswith("/redir/redirect"):
         inner, who, kind = first("url"), "LinkedIn redirect", "redirect"
+    elif oauth_provider(host, path):
+        inner, who, kind = first("redirect_uri"), oauth_provider(host, path) + SIGN_IN, "redirect"
+        if host_of(inner) in ("localhost", "127.0.0.1"):  # the reader's own machine: nothing to check
+            inner = ""
     inner = clean_url(inner)
     if inner and usable_url(inner) and inner != url:
         return inner, who, kind

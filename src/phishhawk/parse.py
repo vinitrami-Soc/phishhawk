@@ -30,6 +30,7 @@ from email.message import Message
 from typing import Any
 
 from . import qr as qrcodes
+from .access import pasted_command
 from .attachments import Inspector, file_ioc, password_candidates
 from .extract import (
     DOMAINISH_RE,
@@ -187,18 +188,78 @@ def mime_depth(msg: Message) -> int:
 MAX_ADDRESS_COLONS = 100  # email.utils recurses once per ':'; real address headers hold a handful
 
 
-def _parseaddr(value: str) -> tuple[str, str]:
-    """email.utils.parseaddr, which recursed once per ':' in the value: a
-    From: header with a few thousand colons raised RecursionError."""
-    if (value or "").count(":") <= MAX_ADDRESS_COLONS:
-        try:
-            return email.utils.parseaddr(value)
-        except (RecursionError, ValueError):
-            pass
-    match = EMAIL_RE.search(value or "")
-    if not match:
+def _strict_address(value: str) -> tuple[str, str]:
+    """email.utils.parseaddr, which answers ("", "") for a line that breaks
+    the grammar. It recursed once per ':' in the value: a From: header with a
+    few thousand colons raised RecursionError."""
+    if value.count(":") > MAX_ADDRESS_COLONS:
         return "", ""
-    return " ".join(value[:match.start()].replace("<", " ").replace('"', " ").split())[:200], match.group(0)
+    try:
+        name, address = email.utils.parseaddr(value)
+    except (RecursionError, ValueError):
+        return "", ""
+    # An unclosed quote leaves "x@evil.top>," as the address, and Python before
+    # the strict grammar read "PayPal, Service <x@evil.top>" as "PayPal".
+    if ("@" in value and "@" not in address) or re.search(r"[<>,;\s]", address.rpartition("@")[2]):
+        return "", ""
+    return name, address
+
+
+def _parseaddr(value: str) -> tuple[str, str]:
+    strict = _strict_address(value)
+    return strict if strict != ("", "") else _loose_address(value)
+
+
+def _sender(msg: Message) -> tuple[str, str, bool]:
+    """(name, address, broken) from the From line. The mail library rewrites a
+    line it cannot follow, differently in each Python release, and can drop
+    the real address or keep a decoy: "a@b.example<x@evil.top>". So the
+    address is read from the line as it was sent."""
+    value = header(msg, "From")
+    name = _strict_address(value)[0]
+    sent = _ends(next((str(v) for k, v in msg.raw_items() if k.lower() == "from"), ""))
+    address = _strict_address(sent)[1]
+    shown = _BRACKETED_RE.findall(sent)
+    if "@" in address and (not shown or shown[-1].lower() == address.rstrip(".").lower()):
+        return name, address, False
+    try:
+        decoded = str(email.header.make_header(email.header.decode_header(sent)))
+    except (LookupError, ValueError, email.errors.HeaderParseError):
+        decoded = value
+    name = name or _loose_address(decoded)[0]
+    for line in (sent, decoded, value):
+        found = _loose_address(line)[1]
+        if found:
+            # Several authors are legal, if rare; the first can still be a decoy, so the last one counts.
+            several = _getaddresses(sent) if sent.count(":") <= MAX_ADDRESS_COLONS else []
+            legal = len(several) > 1 and all(EMAIL_RE.fullmatch(each) for _, each in several)
+            return name, found, not legal
+    return name, address, False  # "root", or no address at all
+
+
+# Long enough for any real name and address; a line is attacker-controlled.
+MAX_ADDRESS_LINE = 2000
+_BRACKETED_RE = re.compile(r"<\s{0,20}([^<>\s]{1,320}@[^<>\s]{1,255}?)\.?\s{0,20}>")
+
+
+def _ends(value: str) -> str:
+    """Both ends of a very long line: the name is at the start, the address at the end."""
+    half = MAX_ADDRESS_LINE // 2
+    value = " ".join(value.split())
+    return value if len(value) <= MAX_ADDRESS_LINE else value[:half] + value[-half:]
+
+
+def _loose_address(value: str) -> tuple[str, str]:
+    """(name, address) as a mail client shows them, from a line the strict
+    grammar rejects: "PayPal, Service <x@evil.top>" is two addresses to a
+    parser and one sender to a reader. The last address in brackets counts:
+    what comes before it is the name, however it is dressed up."""
+    value = _ends(value)
+    bracketed = _BRACKETED_RE.findall(value)
+    plain = EMAIL_RE.findall(value) if not bracketed else []
+    address = bracketed[-1] if bracketed else plain[-1] if plain else ""
+    name = value.split("<", 1)[0] if "<" in value or not plain else value[:value.index(plain[0])]
+    return " ".join(name.replace('"', " ").split()).strip(" ,;_")[:200], address
 
 
 def _getaddresses(value: str) -> list[tuple[str, str]]:
@@ -289,7 +350,7 @@ def _unwrap(msg: Message, analysis: Analysis) -> tuple[Message, list[Message]]:
         attached = _attached_messages(msg)
         if not attached:
             break
-        display, address = _parseaddr(header(msg, "From"))
+        display, address, _ = _sender(msg)
         layers.append({"from": address.lower(), "display": display,
                        "subject": header(msg, "Subject"), "date": header(msg, "Date"),
                        "attached_messages": len(attached)})
@@ -576,10 +637,12 @@ def _read_headers(msg: Message, analysis: Analysis, trusted_authserv: tuple[str,
     analysis.message_id = header(msg, "Message-ID")
     analysis.to = header(msg, "To")
 
-    display, address = _parseaddr(header(msg, "From"))
+    display, address, broken = _sender(msg)
     analysis.from_display = display
     analysis.from_address = address.strip("\"' ").lower()
     analysis.from_domain = domain_of_address(address)
+    if broken:
+        analysis.__dict__["_broken_from"] = True
     # <"service@adac.de"> is one quoted local part with no domain at all, and
     # "a@b.de"@evil.top sends from evil.top: both show a mail client an
     # address no server ever checked.
@@ -988,11 +1051,13 @@ def _inspect_html(ioc: FileIoc, data: bytes, bucket: dict[str, UrlIoc], scan: _Q
             _add_url(bucket, url, source + " atob-decoded")
             decoded_urls.append(url)
 
+    trap = pasted_command(found.text[:MAX_ATTACHED_TEXT], found.script_text[:MAX_ATTACHED_TEXT])
     ioc.html = {
         "forms": found.forms,
         "password_inputs": found.password_inputs,
         "smuggling": found.smuggling_markers,
         "redirects": found.redirects,
         "decoded_urls": decoded_urls,
+        "paste_trap": (trap.command or trap.steps) if trap and trap.steps else "",
         "scripts": bool(found.script_text.strip()) or bool(_EVENT_HANDLER_RE.search(text[:2_000_000])),
     }

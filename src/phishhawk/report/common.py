@@ -211,14 +211,36 @@ def _nothing_to_open(analysis: Analysis) -> bool:
     return not clickable and not [f for f in analysis.attachments if not f.inline] and not analysis.qr_codes
 
 
+def _access_steps(analysis: Analysis) -> list[str]:
+    """What to do about access the reader may have handed over. A sandbox or a
+    reputation check finds nothing on a genuine page, and a new password does
+    not end a session, an app's approval or a command that already ran."""
+    given = {t for s in analysis.signals if s.family == "access" and s.severity != "low" for t in s.techniques}
+    steps = []
+    if "T1528" in given:
+        steps.append("Ask the recipient whether they entered the code or approved the app; the page is genuine, "
+                     "so a sandbox will call it clean. If they did, revoke their sessions and refresh tokens, "
+                     "and remove devices registered and apps approved since: a password reset alone can leave "
+                     "the sender signed in.")
+    if "T1204.004" in given:
+        steps.append("Ask the recipient whether they pasted the command. If they did, isolate the computer, "
+                     "read what ran (the RunMRU registry key and the PowerShell log), and treat every password "
+                     "saved or typed on it as stolen.")
+    return steps
+
+
 def recommendations(analysis: Analysis) -> list[str]:
     verdict = analysis.verdict
+    access = _access_steps(analysis)
     if verdict == "NO STRONG INDICATORS":
         if _nothing_to_open(analysis):
             return ["Nothing in it to click or open, and no warning sign. A message like this can only do harm "
                     "through a reply: close it, unless it asks for money, documents or personal details; then "
                     "confirm the sender through a channel you find yourself first. Thank the reporter."]
         return ["Close as benign unless the reporter describes harm; thank them for reporting."]
+    if verdict == "SUSPICIOUS" and access:
+        return [*access, "Keep the message away from users through your quarantine process, and search for copies "
+                         "sent to others by sender (phishhawk sweep does this read-only)."]
     if verdict == "SUSPICIOUS" and _nothing_to_open(analysis):
         return ["Nothing to detonate: the message wants a reply, not a click.",
                 "Do not reply, call or send documents, personal details or money until the sender is confirmed "
@@ -236,6 +258,7 @@ def recommendations(analysis: Analysis) -> list[str]:
                "After confirming them, block %s at your approved control points, such as the mail gateway "
                "and web proxy." % plural(len([i for i in iocs if i["type"] in ("url", "domain", "email", "ipv4")]),
                                          "network indicator")]
+    actions += access
     techniques = set(analysis.techniques)
     if techniques & {"T1598.002", "T1598.003", "T1566.002"}:
         actions.append("Find who clicked (proxy logs for the URL hosts); for each, reset the password "

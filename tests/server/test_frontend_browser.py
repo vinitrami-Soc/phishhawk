@@ -422,6 +422,39 @@ def test_an_analyst_works_a_message_in_the_frontend_at_every_width(browser, tmp_
         assert errors == []
 
 
+def test_an_analysis_leads_with_why_and_what_to_do_not_with_its_paperwork(browser, tmp_path):
+    with running_server(tmp_path, PHISHHAWK_FRONTEND_DIR=str(Path(BUILD).resolve())) as server:
+        page, errors = _signed_in(browser, server)
+        page.set_input_files("input[type=file]", sample("sample_bec_smuggling.eml"))
+        page.get_by_role("button", name="Analyze").click()
+        page.wait_for_url("**/app/analyses/*", timeout=60000)
+        page.get_by_text("LIKELY PHISHING").first.wait_for(timeout=30000)
+
+        def top(locator):
+            return locator.first.evaluate("e => Math.round(e.getBoundingClientRect().top + scrollY)")
+
+        findings = page.get_by_role("heading", name="Findings")
+        actions = page.get_by_role("heading", name="Recommended actions")
+        question = page.get_by_role("heading", name="Was this verdict right?")
+        first = page.get_by_text("sender domain examp1e-corp")
+        for width, height in ((1280, 900), (390, 844)):
+            page.set_viewport_size({"width": width, "height": height})
+            page.wait_for_timeout(600)
+            assert top(first) < height - 60, width  # on the first screen, clear of the bottom bar
+            assert top(findings) <= top(actions) < top(question), width
+            assert top(findings) < top(page.get_by_text("Report ID", exact=True)), width
+        assert top(actions) < 2 * 844  # a phone's second screen, whatever the number of findings
+        page.set_viewport_size({"width": 1280, "height": 900})
+        page.wait_for_timeout(600)
+        assert top(actions) < 900
+
+        rows = page.locator("[data-finding]")
+        assert rows.count() == 5
+        page.get_by_role("button", name="Show all 15 findings").click()
+        sync_api.expect(rows).to_have_count(15)
+        assert errors == []
+
+
 def test_a_batch_leads_to_its_combined_reports_and_its_campaign_at_every_width(browser, tmp_path):
     invoice = (b"%PDF-1.4 invoice 7731", "application", "pdf", "invoice.pdf")
     files = []

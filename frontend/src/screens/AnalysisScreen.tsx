@@ -55,9 +55,9 @@ function Reveal({ children }: { children: ReactNode }) {
   );
 }
 
-function Meta({ label, children }: { label: string; children: ReactNode }) {
+function Meta({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (
-    <div className="grid min-w-0 gap-1">
+    <div className={cn('grid min-w-0 gap-1', wide && 'sm:col-span-2')}>
       <dt className="text-xs text-ink-muted">{label}</dt>
       <dd className="min-w-0 text-sm text-ink">{children}</dd>
     </div>
@@ -136,33 +136,73 @@ const STRIP_FADE = {
 
 /* ---- tabs ---- */
 
-function Overview({ report }: { report: Report }) {
+/** What identifies this analysis: for a ticket or the audit log, not for deciding. */
+function AnalysisRecord({ analysis }: { analysis: Analysis }) {
+  const status = analysis.report?.analysis_status;
+  return (
+    <Card className="p-6">
+      <SectionTitle>This analysis</SectionTitle>
+      <dl className="mt-4 grid gap-4">
+        {status && (
+          <Meta label="Status">
+            {status.status}
+            {status.reasons.map((reason, i) => (
+              <span key={i} className="mt-1 block text-[13px] text-ink-dim">
+                {reason}
+              </span>
+            ))}
+          </Meta>
+        )}
+        <Meta label="Report ID">
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="sr-only">{analysis.report_id}</span>
+            <span aria-hidden="true" className="font-mono text-[13px]">
+              <TextScramble speed={0.02}>{analysis.report_id}</TextScramble>
+            </span>
+            <CopyButton text={analysis.report_id} label="Copy report ID" />
+          </span>
+        </Meta>
+        <Meta label="SHA-256">
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[13px]" title={analysis.sha256}>
+              {middle(analysis.sha256, 8)}
+            </span>
+            <CopyButton text={analysis.sha256} label="Copy SHA-256" />
+          </span>
+        </Meta>
+        <Meta label="Submitted">
+          {analysis.submitted_by_name ? `${analysis.submitted_by_name}, ` : ''}
+          <Time iso={analysis.created_at} /> · {SOURCE_LABEL[analysis.source] ?? analysis.source}
+        </Meta>
+        {/* what the services answered, failures included; without a report, which ones were asked */}
+        <Meta label="Reputation">
+          {status ? (status.reputation_detail ?? status.reputation) : analysis.offline ? 'Offline analysis: no reputation lookups' : analysis.providers.join(', ') || 'None'}
+        </Meta>
+      </dl>
+    </Card>
+  );
+}
+
+/** Findings shown before "Show all": the most serious come first. */
+const TOP_FINDINGS = 5;
+
+function Overview({ analysis, report, question }: { analysis: Analysis; report: Report; question: ReactNode }) {
+  const [all, setAll] = useState(false);
   const [done, setDone] = useState<Record<number, boolean>>({});
   const names = useMemo(() => Object.fromEntries(report.techniques.map((t) => [t.id, t.name])), [report.techniques]);
   const signals = useMemo(() => [...report.signals].sort((a, b) => (SEVERITY_ORDER[a.severity] ?? 9) - (SEVERITY_ORDER[b.severity] ?? 9)), [report.signals]);
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+      {/* why, then what to do: beside each other where there is room, in that order on a phone */}
       <div className="grid content-start gap-6">
-        <Card className="p-6">
-          <SectionTitle>Summary</SectionTitle>
-          <ul className="mt-4 grid gap-2.5">
-            {report.summary.map((line, i) => (
-              <li key={i} className="flex gap-3 text-sm leading-relaxed text-ink-dim">
-                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
-                {line}
-              </li>
-            ))}
-          </ul>
-        </Card>
-
         <Card className="p-6">
           <SectionTitle aside={`${signals.length} finding${signals.length === 1 ? '' : 's'}`}>Findings</SectionTitle>
           {signals.length === 0 ? (
             <p className="mt-4 text-sm text-ink-muted">No findings.</p>
           ) : (
             <ul className="mt-3 divide-y divide-line">
-              {signals.map((signal, i) => (
-                <li key={i}>
+              {(all ? signals : signals.slice(0, TOP_FINDINGS)).map((signal, i) => (
+                <li key={i} data-finding>
                   <Disclosure className="py-1" transition={{ type: 'spring', bounce: 0, duration: 0.3 }}>
                     <DisclosureTrigger>
                       <button type="button" className="grid w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 rounded-xl px-2 py-3 text-left hover:bg-hover sm:grid-cols-[auto_minmax(0,1fr)_auto]">
@@ -196,50 +236,56 @@ function Overview({ report }: { report: Report }) {
               ))}
             </ul>
           )}
+          {!all && signals.length > TOP_FINDINGS && (
+            <Button size="sm" variant="ghost" className="mt-3" onClick={() => setAll(true)}>
+              Show all {signals.length} findings
+            </Button>
+          )}
         </Card>
 
-        <Reveal>
+      </div>
+      <div className="grid content-start gap-6">
+        <Card className="p-6">
+          <SectionTitle aside="Your checklist; it is not saved">Recommended actions</SectionTitle>
+          <ul className="mt-4 grid gap-2">
+            {report.recommendations.map((line, i) => (
+              <li key={i}>
+                <label className={cn('flex cursor-pointer gap-3 rounded-2xl border border-line px-4 py-3 text-sm transition-colors hover:bg-hover', done[i] ? 'text-ink-muted line-through' : 'text-ink-dim')}>
+                  <input type="checkbox" checked={Boolean(done[i])} onChange={() => setDone((d) => ({ ...d, [i]: !d[i] }))} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]" />
+                  {line}
+                </label>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </div>
+      <div className="grid gap-6 lg:col-span-2">
+        {question}
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
           <Card className="p-6">
-            <SectionTitle aside="Your checklist; it is not saved">Recommended actions</SectionTitle>
-            <ul className="mt-4 grid gap-2">
-              {report.recommendations.map((line, i) => (
-                <li key={i}>
-                  <label className={cn('flex cursor-pointer gap-3 rounded-2xl border border-line px-4 py-3 text-sm transition-colors hover:bg-hover', done[i] ? 'text-ink-muted line-through' : 'text-ink-dim')}>
-                    <input type="checkbox" checked={Boolean(done[i])} onChange={() => setDone((d) => ({ ...d, [i]: !d[i] }))} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]" />
-                    {line}
-                  </label>
+            <SectionTitle>Summary</SectionTitle>
+            <ul className="mt-4 grid gap-2.5">
+              {report.summary.map((line, i) => (
+                <li key={i} className="flex gap-3 text-sm leading-relaxed text-ink-dim">
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+                  {line}
                 </li>
               ))}
             </ul>
           </Card>
-        </Reveal>
-      </div>
 
-      <div className="grid content-start gap-6">
-        <Card className="p-6">
-          <SectionTitle>Analysis status</SectionTitle>
-          <dl className="mt-4 grid gap-4">
-            <Meta label="Status">{report.analysis_status.status}</Meta>
-            <Meta label="Reputation">{report.analysis_status.reputation_detail ?? report.analysis_status.reputation}</Meta>
-          </dl>
-          {report.analysis_status.reasons.length > 0 && (
-            <ul className="mt-4 grid gap-1.5 text-[13px] text-ink-dim">
-              {report.analysis_status.reasons.map((r, i) => (
-                <li key={i}>{r}</li>
-              ))}
-            </ul>
-          )}
-        </Card>
-        <Reveal>
-          <Card className="p-6">
-            <SectionTitle>Limitations</SectionTitle>
-            <ul className="mt-4 grid gap-2.5 text-[13px] leading-relaxed text-ink-dim">
-              {report.limitations.map((l, i) => (
-                <li key={i}>{l}</li>
-              ))}
-            </ul>
-          </Card>
-        </Reveal>
+          <AnalysisRecord analysis={analysis} />
+          <Reveal>
+            <Card className="p-6">
+              <SectionTitle>Limitations</SectionTitle>
+              <ul className="mt-4 grid gap-2.5 text-[13px] leading-relaxed text-ink-dim">
+                {report.limitations.map((l, i) => (
+                  <li key={i}>{l}</li>
+                ))}
+              </ul>
+            </Card>
+          </Reveal>
+        </div>
       </div>
     </div>
   );
@@ -599,6 +645,9 @@ export default function AnalysisScreen({ id, session }: { id: number; session: S
     />
   );
 
+  // asked once the reader has seen the evidence
+  const question = <VerdictQuestion analysisId={analysis.id} session={session} />;
+
   if (!view.technical) {
     return (
       <div className="grid grid-cols-1 gap-8 pb-20 lg:pb-24">
@@ -607,7 +656,7 @@ export default function AnalysisScreen({ id, session }: { id: number; session: S
         </Link>
         <TechnicalSwitch view={view} />
         <SimpleAnalysis analysis={analysis} />
-        <VerdictQuestion analysisId={analysis.id} session={session} />
+        {question}
         {can.deleteNow && (
           <div>
             <Button size="sm" variant="danger" onClick={() => setConfirm('tier1')} disabled={busy}>
@@ -621,7 +670,7 @@ export default function AnalysisScreen({ id, session }: { id: number; session: S
   }
 
   return (
-    <div className="grid grid-cols-1 gap-8 pb-20 lg:pb-24">
+    <div className="grid grid-cols-1 gap-6 pb-20 sm:gap-8 lg:pb-24">
       <div className="pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden print:hidden">
         <ScrollProgress className="absolute h-0.5 bg-accent" />
       </div>
@@ -642,14 +691,14 @@ export default function AnalysisScreen({ id, session }: { id: number; session: S
           scale={0.92}
         />
         <Panel className="relative">
-          <div className="grid grid-cols-1 gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_260px]">
+          <div className="grid grid-cols-1 gap-5 p-6 sm:gap-8 sm:p-8 lg:grid-cols-[minmax(0,1fr)_260px]">
             <div className="min-w-0">
               <p className={cn('text-[40px] font-semibold leading-none tracking-[-0.03em] sm:text-[52px]', tone.text)}>{analysis.verdict}</p>
               <h1 className={cn('mt-5 break-words text-xl font-medium leading-snug sm:text-2xl', analysis.subject === null ? 'text-ink-muted' : 'text-ink')}>
                 {analysis.subject ?? 'Message deleted'}
               </h1>
-              <dl className="mt-6 grid gap-x-8 gap-y-4 sm:grid-cols-2">
-                <Meta label="From">
+              <dl className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+                <Meta label="From" wide={!report?.reply_to}>
                   <span className="break-all font-mono text-[13px]">
                     {report?.from_display ? `${report.from_display} ` : ''}
                     {showIndicator('email', report?.from_address || analysis.sender)}
@@ -660,36 +709,17 @@ export default function AnalysisScreen({ id, session }: { id: number; session: S
                     <span className="break-all font-mono text-[13px]">{showIndicator('email', report.reply_to)}</span>
                   </Meta>
                 )}
-                <Meta label="Report ID">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="sr-only">{analysis.report_id}</span>
-                    <span aria-hidden="true" className="font-mono text-[13px]">
-                      <TextScramble speed={0.02}>{analysis.report_id}</TextScramble>
-                    </span>
-                    <CopyButton text={analysis.report_id} label="Copy report ID" />
-                  </span>
-                </Meta>
-                <Meta label="SHA-256">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-[13px]" title={analysis.sha256}>
-                      {middle(analysis.sha256, 8)}
-                    </span>
-                    <CopyButton text={analysis.sha256} label="Copy SHA-256" />
-                  </span>
-                </Meta>
-                <Meta label="Submitted">
-                  {analysis.submitted_by_name ? `${analysis.submitted_by_name}, ` : ''}
-                  <Time iso={analysis.created_at} /> · {SOURCE_LABEL[analysis.source] ?? analysis.source}
-                </Meta>
-                <Meta label="Lookups">{analysis.offline ? 'Offline analysis: no reputation lookups' : analysis.providers.join(', ') || 'None'}</Meta>
               </dl>
             </div>
 
             <div className="grid content-start gap-4">
-              <div className="rounded-[22px] border border-line bg-raised p-5 text-center">
-                <p className="text-xs text-ink-muted">Risk score</p>
-                <AnimatedNumber className="mt-1 block font-mono text-5xl font-semibold tabular-nums text-ink" springOptions={{ bounce: 0, duration: 900 }} value={analysis.score} />
-                <p className="mt-2 text-xs leading-relaxed text-ink-muted">The sum of the findings below; it has no maximum.</p>
+              {/* one row on a phone, so the findings stay on the first screen */}
+              <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 rounded-[22px] border border-line bg-raised px-5 py-3 lg:block lg:p-5 lg:text-center">
+                <p className="sr-only text-xs text-ink-muted lg:not-sr-only">Risk score</p>
+                <AnimatedNumber className="block font-mono text-4xl font-semibold tabular-nums text-ink lg:mt-1 lg:text-5xl" springOptions={{ bounce: 0, duration: 900 }} value={analysis.score} />
+                <p className="text-xs leading-relaxed text-ink-muted lg:mt-2">
+                  <span className="lg:hidden">Risk score. </span>The sum of the findings below; it has no maximum.
+                </p>
               </div>
               {hasActions && <div className="hidden flex-wrap gap-2 lg:flex">{actionButtons}</div>}
             </div>
@@ -714,8 +744,6 @@ export default function AnalysisScreen({ id, session }: { id: number; session: S
           )}
         </Panel>
       </div>
-
-      <VerdictQuestion analysisId={analysis.id} session={session} />
 
       {/* tabs */}
       {/* Stuck under the command bar, the tabs get a solid band from the top of the window down, so the page
@@ -763,7 +791,16 @@ export default function AnalysisScreen({ id, session }: { id: number; session: S
       </div>
 
       <section role="tabpanel" aria-label={tab} key={tab}>
-        {tab === 'Overview' && (report ? <Overview report={report} /> : <Card className="p-6 text-sm text-ink-muted">The findings were deleted with the message.</Card>)}
+        {tab === 'Overview' && 
+          (report ? (
+            <Overview analysis={analysis} report={report} question={question} />
+          ) : (
+            <div className="grid gap-6">
+              <Card className="p-6 text-sm text-ink-muted">The findings were deleted with the message.</Card>
+              {question}
+              <AnalysisRecord analysis={analysis} />
+            </div>
+          ))}
         {tab === 'Indicators' && (report ? <Indicators analysis={analysis} report={report} /> : <Card className="p-6 text-sm text-ink-muted">The indicators were deleted with the message.</Card>)}
         {tab === 'Authentication' && (report ? <Authentication report={report} /> : <Card className="p-6 text-sm text-ink-muted">Not available: the message was deleted.</Card>)}
         {tab === 'ATT&CK' && (report ? <Attack report={report} /> : <Card className="p-6 text-sm text-ink-muted">Not available: the message was deleted.</Card>)}
@@ -786,6 +823,8 @@ export default function AnalysisScreen({ id, session }: { id: number; session: S
             <Card className="p-6 text-sm text-ink-muted">The message and its reports were deleted. The verdict and this record are kept.</Card>
           ))}
       </section>
+
+      {tab !== 'Overview' && question}
 
       {/* desktop: quick actions dock */}
       {!reduceMotion && (

@@ -14,7 +14,7 @@ export function SimpleAnalysis({ analysis }: { analysis: Analysis }) {
   const report = analysis.report;
   const verdict = plainVerdict(analysis.verdict);
   const tone = verdictTone(analysis.verdict);
-  const steps = plainSteps(analysis.verdict);
+  const steps = plainSteps(analysis.verdict, report?.signals);
   return (
     <div className="grid grid-cols-1 gap-6">
       <div className="relative">
