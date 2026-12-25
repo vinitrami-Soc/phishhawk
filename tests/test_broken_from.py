@@ -45,6 +45,12 @@ def test_the_broken_line_is_a_finding_of_its_own():
         assert not any("From line" in s.label for s in triage(fine).signals), fine
 
 
+def test_two_senders_are_legal_and_not_a_broken_line():
+    a = triage("Ann <ann@shop.example>, bob@shop.example")  # RFC 5322 allows several authors
+    assert a.from_address == "ann@shop.example" and a.from_display == "Ann"
+    assert not any("From line" in s.label for s in a.signals)
+
+
 def test_reply_to_is_read_the_same_way():
     a = triage("Ann <ann@shop.example>", "Reply-To: Ann, Sales <x@evil.top>")
     assert a.reply_to_domain == "evil.top"

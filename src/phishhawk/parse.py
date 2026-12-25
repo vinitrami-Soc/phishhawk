@@ -225,7 +225,10 @@ def _sender(msg: Message) -> tuple[str, str, bool]:
         sent = value
     loose, address = _loose_address(sent)
     address = address or _loose_address(value)[1]
-    return name or loose, address, bool(address)
+    # Several authors are legal, if rare; the first can still be a decoy, so the address stays the one above.
+    several = _getaddresses(sent) if sent.count(":") <= MAX_ADDRESS_COLONS else []
+    legal = len(several) > 1 and all(EMAIL_RE.fullmatch(each) for _, each in several)
+    return name or loose, address, bool(address) and not legal
 
 
 # Long enough for any real name and address; a line is attacker-controlled.

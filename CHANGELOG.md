@@ -63,11 +63,13 @@ the JSON and STIX output are the public interface.
   `PayPal, Service <x@evil.top>` Python's strict address parser answers "no
   address", and every sender check was skipped without a word: lookalikes,
   brand names, Reply-To, the block list, domain age and the sender's
-  indicators. 438 of the 2,500 tuning phishing emails are written this way,
+  indicators. 513 of the 2,500 tuning phishing emails are written this way,
   and none of the 2,625 legitimate ones. The address a mail client shows is
   now read, also from half-closed quotes, `<>` decoys and trailing junk, and
-  the broken line is a medium signal of its own. On the tuning set 58.9% are
-  called likely phishing instead of 47.8%, and no legitimate verdict changed.
+  the broken line is a medium signal of its own. Of the 5,714 held-out
+  phishing emails, 1,155 are written this way: 58.8% of the set is now called
+  likely phishing instead of 47.7%, and 82.5% flagged instead of 81.4%. No
+  verdict changed on the 5,945 held-out legitimate emails.
 - Invisible characters count in the display name as they do in the subject,
   and the joiners inside one emoji or a Persian word no longer count.
 - `docs/api/openapi.json` marks uploads `"format": "binary"` beside their

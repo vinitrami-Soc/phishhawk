@@ -440,7 +440,7 @@ def test_an_analysis_leads_with_why_and_what_to_do_not_with_its_paperwork(browse
         for width, height in ((1280, 900), (390, 844)):
             page.set_viewport_size({"width": width, "height": height})
             page.wait_for_timeout(600)
-            assert top(first) < height - 60, width  # the first reason is on the first screen, clear of the bottom bar
+            assert top(first) < height - 60, width  # on the first screen, clear of the bottom bar
             assert top(findings) <= top(actions) < top(question), width
             assert top(findings) < top(page.get_by_text("Report ID", exact=True)), width
         assert top(actions) < 2 * 844  # a phone's second screen, whatever the number of findings
